@@ -22,6 +22,7 @@ void LoadPackage(Package@ item, const string &in version) {
 }
 
 void Install(Package@ item) {
+    if (item.id == "slopMarket" && !isUpdater) throw("Self-update requires the bundled updater");
     item.Inspect();
     if (!item.CanInstall()) throw("Installation changed. Check again.");
     string before = item.current;

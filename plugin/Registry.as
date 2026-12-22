@@ -69,6 +69,16 @@ void ReadCatalog(Json::Value@ root) {
         next.InsertLast(item);
     }
     if (next.Length == 0) throw("No compatible plugins");
+    // Never let a remote row choose the market's source, identity or order.
+    // Update all must finish every other package before unloading this one.
+    Package market("slopMarket", "slopMarket", "slopMarket");
+    market.label = market.title;
+    market.summary = "Browse, install and update plugins, including slopMarket itself.";
+    market.Inspect();
+    if (IO::FileExists(market.Cache())) {
+        try { market.ReadRelease(Json::FromFile(market.Cache())); } catch { market.latest = ""; }
+    }
+    next.InsertLast(market);
     catalog = next;
 }
 

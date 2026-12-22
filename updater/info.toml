@@ -1,0 +1,9 @@
+[meta]
+name = "slopMarket Updater"
+author = "ydooWoody"
+version = "1.0.0"
+category = "Utilities"
+
+[script]
+module = "slopMarketUpdater"
+controls_other_plugins = true

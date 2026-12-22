@@ -18,6 +18,11 @@ let source = read("Registry.as").split("string Field")[0]
 const safe = new Function(source+";return SafeSlug;")();
 for(const invalid of ["", "a/b", "..", "abc..def", "foo\\bar", "CON", "prn", "lpt1","COM9","C:tmp","slopMarket","a.op","a b","foo%20bar","a".repeat(91)]) assert(!safe(invalid),invalid);
 assert(safe("tm-ghosts2-0.7.2",true));
+assert(!safe("SLOPMARKET"));
+assert(pages.slopMarket.startsWith("# slopMarket"));
+assert(read("Registry.as").includes('Package market("slopMarket", "slopMarket", "slopMarket")'));
+assert(read("Registry.as").includes("next.InsertLast(market);\n    catalog = next;") ||
+       read("Registry.as").includes("next.InsertLast(market);\r\n    catalog = next;"));
 for(const game of ["tm2","turbo"]){
   const ids = new Set();
   for(const r of registry.packages) {
@@ -32,5 +37,7 @@ for(const game of ["tm2","turbo"]){
     if(r.versionAfter)assert.equal(("TM2 1.3.0 and Turbo 1.0.0").split(r.versionAfter)[1],"1.0.0");
   }
   assert(ids.size>0);
+  assert(!ids.has("slopmarket"));
+  ids.add("slopmarket");
   console.log(game,Array.from(ids).join(", "));
 }

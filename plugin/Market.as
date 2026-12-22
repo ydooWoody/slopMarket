@@ -125,7 +125,7 @@ void RenderInterface() {
         if (activity != "") { UI::SameLine(); UI::TextWrapped(activity); }
         for (uint i = 0; i < catalog.Length; i++)
             if (catalog[i].problem != "") UI::TextWrapped(catalog[i].title + " - " + catalog[i].problem);
-        UI::TextDisabled("Install and update between runs. Plugins load immediately.");
+        UI::TextDisabled("Update between runs. slopMarket reloads last and its window may close.");
     }
     UI::End();
 }

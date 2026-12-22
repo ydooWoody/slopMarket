@@ -1,3 +1,11 @@
+# slopMarket 1.3.0
+
+- Find slopMarket under Installed. Click Update to get the latest stable version without leaving the game.
+- Update all handles other plugins first. If any fail, resolve those errors and retry the market update.
+- A bundled updater verifies the download, backs up the current package and reloads slopMarket. The window may close. Reopen it from the top bar.
+
+**Upgrading from 1.2.0 or earlier?** Close the game and replace slopMarket.op once. From 1.3.0 onward, use Check now and Update in each game.
+
 # slopMarket 1.2.0
 
 - Check now and daily checks fetch the current catalog from GitHub. New plugins can appear without another market upgrade.

@@ -15,6 +15,8 @@ Browse, install and update ydooWoody's Openplanet plugins in TrackMania² and Tr
 
 ## Using the market
 
+**Updating slopMarket** — From 1.3.0 onward, choose **Installed → Check now → slopMarket → Update** in each game. **Update all** reloads the market last if the other updates succeeded. Its window may close during reload. Reopen it from the top bar. Versions through 1.2.0 require one final manual replacement using the download above.
+
 **Not installed** lists compatible catalog plugins that are missing. Click **Install** to download and load one. **Installed** shows local and published versions. Use **Update** for one package or **Update all** for all eligible upgrades. Perform these actions between runs because plugins reload immediately.
 
 Click a plugin name or its document icon in either list. **Overview** shows the description and features for your game. In **Changelog**, select a release to read its notes. Use **Refresh** to fetch the page again. Offline, slopMarket uses cached information and bundled overviews.
@@ -30,7 +32,9 @@ Click a plugin name or its document icon in either list. **Overview** shows the 
 | [Top Times](https://github.com/ydooWoody/TopTimes) | Yes | Yes |
 | [Best Checkpoints - Legacy Patch](https://github.com/ydooWoody/BestCheckpoints-LegacyPatch) | Yes | Yes |
 
-This table lists the bundled plugins. Version 1.2 or newer fetches [Catalog.json](plugin/Catalog.json) on Check now and daily checks. Startup uses the last valid catalog or the bundled list. Older versions need a one-time manual upgrade. A source folder, alternate build or disabled package can block installation to prevent conflicts. Version comparisons do not indicate whether a plugin compiled successfully. Optional Windows helpers and slopMarket itself are updated separately.
+This table lists the bundled plugins. Version 1.2 or newer fetches [Catalog.json](plugin/Catalog.json) on Check now and daily checks. Startup uses the last valid catalog or the bundled list. A source folder, alternate build or disabled package can block installation to prevent conflicts. Version comparisons do not indicate whether a plugin compiled successfully. Optional Windows helpers are updated separately.
+
+The slopMarket row is built in. Keep its reserved ID out of Catalog.json so older clients can keep refreshing. Build.ps1 bundles a temporary Openplanet updater in the same download. It runs from the current profile's storage, rechecks the selected GitHub release and uses the regular verified installation and rollback logic. The reloaded market unloads it and removes its temporary files. No Windows helper or second installation is required.
 
 ## Backups and verification
 

@@ -15,6 +15,10 @@ uint CountUpdates() {
 
 void Main() {
     StartCatalog();
+    if (UpdaterActive()) {
+        busy = true;
+        startnew(FinishUpdate);
+    }
     sleep(3000);
     while (true) {
         int64 last = 0;
@@ -61,6 +65,11 @@ void ApplySelection() {
         item.problem = "";
         activity = "Verifying " + item.title;
         try {
+            if (item.id == "slopMarket") {
+                if (errors > 0) throw("Resolve the other update errors first, then retry.");
+                StartUpdate(item);
+                return;
+            }
             Install(item);
             successes++;
         } catch {

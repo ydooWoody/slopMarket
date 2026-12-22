@@ -39,9 +39,10 @@ class Package {
     }
 
     string Base() { return "https://github.com/" + owner + "/" + repo; }
-    string Backup() { return IO::FromStorageFolder(id + ".previous"); }
-    string Stage() { return IO::FromStorageFolder(id + ".download"); }
-    string Cache() { return IO::FromStorageFolder(id + ".json"); }
+    // The temporary updater and the market use the same profile and backup.
+    string Backup() { return MarketStorage(id + ".previous"); }
+    string Stage() { return MarketStorage(id + ".download"); }
+    string Cache() { return MarketStorage(id + ".json"); }
     bool Newer() { return blocked == "" && current != "" && VersionNumber(latest) > VersionNumber(current); }
     bool CanInstall() { return blocked == "" && latest != "" && (current == "" || Newer()); }
 
@@ -69,6 +70,7 @@ class Package {
             auto other = Meta::GetPluginFromID(conflictID);
             if (other !is null) current = other.Version;
         } else if (p is null) {
+            if (id == "slopMarket") blocked = "Unmanaged";
             if (IO::FileExists(path)) blocked = "Not loaded";
         } else if (p.Type != Meta::PluginType::Zip || p.Source != Meta::PluginSource::UserFolder
             || p.SourcePath.Replace("\\","/").ToLower() != path.Replace("\\","/").ToLower()
