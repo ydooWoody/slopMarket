@@ -22,6 +22,7 @@ int64 VersionNumber(string v) {
 }
 
 class Package {
+    InfoPage page;
     string repo, id, title, alternate, path, current, blocked;
     string latest, tag, url, digest, problem;
     uint bytes;
@@ -91,6 +92,7 @@ class Package {
             int size = int(a["size"]);
             if (string(a["browser_download_url"]) != expected || !hash.StartsWith("sha256:")
                 || hash.Length != 71 || size < 22 || size > int(maxSize)) throw("Invalid GitHub asset");
+            if (tag != t) page.fetched = false;
             tag = t;
             url = expected;
             digest = hash.SubStr(7).ToLower();

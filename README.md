@@ -17,7 +17,9 @@ Browse, install and update ydooWoody's Openplanet plugins in TrackMania² and Tr
 
 **Not installed** lists compatible catalog plugins that are missing. Click **Install** to download and load one. **Installed** shows local and published versions. Use **Update** for one package or **Update all** for all eligible upgrades. Perform these actions between runs because plugins reload immediately.
 
-Click a plugin name to read release notes. **Check now** refreshes GitHub data. **Check daily** enables automatic checks and notifications. Installing a release always requires a click.
+Click a plugin name or its document icon in either list. **Overview** shows the description and features for your game. In **Changelog**, select a release to read its notes. Use **Refresh** to fetch the page again. Offline, slopMarket uses cached information and bundled overviews.
+
+**Check now** refreshes GitHub data. **Check daily** enables automatic checks and notifications. Installing a release always requires a click.
 
 | Plugin | TM2 | Turbo |
 | --- | --- | --- |
@@ -32,6 +34,12 @@ The catalog covers these repositories only. A source folder, alternate build or 
 ## Backups and verification
 
 slopMarket checks the repository, asset URL, filename, size and GitHub SHA-256 digest before loading a release. It keeps one previous package per plugin under PluginStorage\slopMarket in the current profile. To restore it, close the game and copy the matching .previous file to Plugins with the original .op filename.
+
+## Maintaining plugin pages
+
+Edit `SLOPMARKET.md` at the root of each plugin's main branch. Start with `# Plugin name`, a short description and a feature list. Put shared details first, then use optional `## TM2` and `## Turbo` sections for game-specific features. Push changes alongside the release. slopMarket reads the page directly from GitHub and shows stable release notes from the 20 most recent release entries.
+
+Run `./Build.ps1 -RefreshPages` with the sibling plugin checkouts available to refresh the bundled overviews. Commit the resulting `plugin/Pages.json` so standalone builds can use it.
 
 ## Build
 

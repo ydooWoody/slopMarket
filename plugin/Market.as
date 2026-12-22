@@ -24,6 +24,7 @@ string Summary(Package@ item) {
 
 void OpenMarket() {
     visible = !visible;
+    @details = null;
     if (!visible || busy) return;
     for (uint i = 0; i < catalog.Length; i++) catalog[i].Inspect();
     browsing = CountUpdates() == 0 && MissingCount() > 0;
@@ -68,7 +69,7 @@ void DrawPackages(uint count) {
         return;
     }
     if (!UI::BeginTable(browsing ? "browse" : "installed",4,UI::TableFlags::RowBg)) return;
-    UI::TableSetupColumn("Plugin",UI::TableColumnFlags::WidthFixed,145);
+    UI::TableSetupColumn("Plugin",UI::TableColumnFlags::WidthFixed,182);
     UI::TableSetupColumn(browsing ? "Description" : "Installed",UI::TableColumnFlags::WidthStretch);
     UI::TableSetupColumn("Latest",UI::TableColumnFlags::WidthFixed,78);
     UI::TableSetupColumn("Status",UI::TableColumnFlags::WidthFixed,126);
@@ -79,8 +80,11 @@ void DrawPackages(uint count) {
         UI::PushID(item.id);
         UI::TableNextRow();
         UI::TableNextColumn();
-        if (UI::Button(item.title,vec2(138,26))) OpenBrowserURL(item.Base() + "/releases/latest");
-        if (UI::IsItemHovered()) UI::SetTooltip(Summary(item) + "\nClick for release notes on GitHub.");
+        if (UI::Button(Icons::FileTextO + "##details",vec2(32,26))) OpenDetails(item);
+        if (UI::IsItemHovered()) UI::SetTooltip("Features and release notes");
+        UI::SameLine();
+        if (UI::Button(item.title,vec2(135,26))) OpenDetails(item);
+        if (UI::IsItemHovered()) UI::SetTooltip(Summary(item));
         UI::TableNextColumn();
         if (browsing) UI::TextWrapped(Summary(item));
         else UI::Text(item.current == "" ? "-" : item.current);
@@ -102,6 +106,11 @@ void RenderInterface() {
 #else
         UI::TextDisabled("TRACKMANIA 2    /    ydooWoody on GitHub");
 #endif
+        if (details !is null) {
+            DrawDetails(details);
+            UI::End();
+            return;
+        }
         uint missing = MissingCount(), installed = catalog.Length - missing;
         uint updates = CountUpdates();
         UI::Dummy(vec2(0,4));
