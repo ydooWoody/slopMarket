@@ -14,22 +14,7 @@ uint CountUpdates() {
 }
 
 void Main() {
-    catalog.InsertLast(Package("slopReplay", "slopReplay++", "", "tm-ghosts2-0.7.2"));
-    catalog.InsertLast(Package("PitStop", "PitStop"));
-#if TURBO
-    catalog.InsertLast(Package("StatsButBetter", "StatsButBetter", "StatsButBetter-Turbo", "StatsButBetter"));
-#else
-    catalog.InsertLast(Package("StatsButBetter", "StatsButBetter"));
-    catalog.InsertLast(Package("TM2WorldFirst", "TM2WorldFirst", "", "TM2LeaderboardDefaults"));
-#endif
-    catalog.InsertLast(Package("TopTimes", "Top Times", "", "TopTimesExperimental"));
-    for (uint i = 0; i < catalog.Length; i++) {
-        auto item = catalog[i];
-        item.Inspect();
-        if (IO::FileExists(item.Cache())) {
-            try { item.ReadRelease(Json::FromFile(item.Cache())); } catch { item.latest = ""; }
-        }
-    }
+    StartCatalog();
     sleep(3000);
     while (true) {
         int64 last = 0;
@@ -43,6 +28,8 @@ void Main() {
 }
 
 void Refresh() {
+    activity = "Refreshing catalog...";
+    bool online = RefreshCatalog();
     lastCheck = "" + Time::Stamp;
     uint failures = 0;
     for (uint i = 0; i < catalog.Length; i++) {
@@ -61,6 +48,7 @@ void Refresh() {
     busy = false;
     uint n = CountUpdates();
     activity = failures > 0 ? "Some checks failed. Try again later." : "Release list refreshed.";
+    if (!online) activity = "Using saved catalog. " + activity;
     if (n > 0 && !visible) UI::ShowNotification(windowName, "" + n + " update(s) available. Open slopMarket from the top bar.", 9000);
 }
 

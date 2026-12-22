@@ -23,16 +23,18 @@ int64 VersionNumber(string v) {
 
 class Package {
     InfoPage page;
-    string repo, id, title, alternate, path, current, blocked;
+    string repo, id, title, label, summary, path, current, blocked;
+    string[] conflicts;
+    string conflictID, versionAfter, legacyTag, legacyVersion;
     string latest, tag, url, digest, problem;
     uint bytes;
     bool selected;
 
-    Package(const string &in slug, const string &in label, const string &in filename = "", const string &in other = "") {
+    Package(const string &in slug, const string &in label, const string &in filename) {
         repo = slug;
         id = filename == "" ? slug : filename;
         title = label;
-        alternate = other;
+
         path = IO::FromDataFolder("Plugins/" + id + ".op");
     }
 
@@ -43,7 +45,18 @@ class Package {
     bool Newer() { return blocked == "" && current != "" && VersionNumber(latest) > VersionNumber(current); }
     bool CanInstall() { return blocked == "" && latest != "" && (current == "" || Newer()); }
 
+    string Conflict() {
+        for (uint i = 0; i < conflicts.Length; i++) {
+            string other = conflicts[i];
+            if (Meta::GetPluginFromID(other) !is null ||
+                IO::FileExists(IO::FromDataFolder("Plugins/" + other + "/info.toml")) ||
+                IO::FileExists(IO::FromDataFolder("Plugins/" + other + ".op"))) return other;
+        }
+        return "";
+    }
+
     void Inspect() {
+        conflictID = Conflict();
         blocked = "";
         current = "";
         auto p = Meta::GetPluginFromID(id);
@@ -51,11 +64,9 @@ class Package {
         if (IO::FileExists(IO::FromDataFolder("Plugins/" + id + "/info.toml"))
             || (p !is null && p.Type == Meta::PluginType::Folder)) {
             blocked = "Source folder";
-        } else if (alternate != "" && (Meta::GetPluginFromID(alternate) !is null
-            || IO::FileExists(IO::FromDataFolder("Plugins/" + alternate + "/info.toml"))
-            || IO::FileExists(IO::FromDataFolder("Plugins/" + alternate + ".op")))) {
+        } else if (conflictID != "") {
             blocked = "Other build";
-            auto other = Meta::GetPluginFromID(alternate);
+            auto other = Meta::GetPluginFromID(conflictID);
             if (other !is null) current = other.Version;
         } else if (p is null) {
             if (IO::FileExists(path)) blocked = "Not loaded";
@@ -72,16 +83,14 @@ class Package {
             || bool(release["draft"]) || bool(release["prerelease"])) throw("No stable release");
         string t = release["tag_name"];
         string v = t.StartsWith("v") ? t.SubStr(1) : t;
-        // Top Times predates numeric release tags. The original TM release is 1.0.
-        if (repo == "TopTimes" && t == "TM") v = "1.0";
+        if (legacyTag != "" && t == legacyTag) v = legacyVersion;
         else if (VersionNumber(v) < 0 || v.StartsWith("v")) throw("Unsupported release tag");
-        // StatsButBetter ships two independently versioned assets in the same release.
-        if (id == "StatsButBetter-Turbo") {
+        if (versionAfter != "") {
             string titleLine = release["name"];
-            auto fields = titleLine.Split("Turbo ");
-            if (fields.Length != 2) throw("Missing Turbo version");
+            auto fields = titleLine.Split(versionAfter);
+            if (fields.Length != 2) throw("Missing platform version");
             v = fields[1].Split(" ")[0];
-            if (VersionNumber(v) < 0) throw("Invalid Turbo version");
+            if (VersionNumber(v) < 0) throw("Invalid platform version");
         }
         auto assets = release["assets"];
         string expected = Base() + "/releases/download/" + t + "/" + id + ".op";

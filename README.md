@@ -28,12 +28,21 @@ Click a plugin name or its document icon in either list. **Overview** shows the 
 | [StatsButBetter](https://github.com/ydooWoody/StatsButBetter) | Yes | Yes, separate package |
 | [TM2WorldFirst](https://github.com/ydooWoody/TM2WorldFirst) | Yes | No |
 | [Top Times](https://github.com/ydooWoody/TopTimes) | Yes | Yes |
+| [Best Checkpoints - Legacy Patch](https://github.com/ydooWoody/BestCheckpoints-LegacyPatch) | Yes | Yes |
 
-The catalog covers these repositories only. A source folder, alternate build or disabled package can block installation to prevent conflicts. Version comparisons do not indicate whether a plugin compiled successfully. Optional Windows helpers and slopMarket itself are updated separately.
+This table lists the bundled plugins. Version 1.2 or newer fetches [Catalog.json](plugin/Catalog.json) on Check now and daily checks. Startup uses the last valid catalog or the bundled list. Older versions need a one-time manual upgrade. A source folder, alternate build or disabled package can block installation to prevent conflicts. Version comparisons do not indicate whether a plugin compiled successfully. Optional Windows helpers and slopMarket itself are updated separately.
 
 ## Backups and verification
 
 slopMarket checks the repository, asset URL, filename, size and GitHub SHA-256 digest before loading a release. It keeps one previous package per plugin under PluginStorage\slopMarket in the current profile. To restore it, close the game and copy the matching .previous file to Plugins with the original .op filename.
+
+## Adding a plugin
+
+Publish the stable release and its overview first. Edit the packages array in [plugin/Catalog.json](plugin/Catalog.json). Each row uses repo, title (exact Openplanet display name), game (both, tm2 or turbo), and summary. The optional label shortens the button. The optional conflicts array lists older IDs that must be moved out of Plugins before installation.
+
+The repository must belong to ydooWoody. Use letters, digits, hyphens and underscores for the repository slug. The package ID defaults to the repository name. An optional id can append a hyphen and platform suffix. Attach ID.op. For separate platform versions see versionAfter on the Turbo entry. The optional legacyTag and legacyVersion pair handles old nonnumeric tags.
+
+Run node TestCatalog.cjs, review both game lists, and push the validated JSON to main. Check now picks it up after GitHub refreshes its cache. Catalog edits require no new market release. Refresh bundled pages when packaging a new market version. The catalog accepts at most 64 rows and 128 KiB. A failed refresh keeps the previous list.
 
 ## Maintaining plugin pages
 

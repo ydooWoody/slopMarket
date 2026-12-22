@@ -10,17 +10,7 @@ uint MissingCount() {
     return count;
 }
 
-string Summary(Package@ item) {
-    if (item.repo == "slopReplay") return "Follow ghosts, scrub replays and inspect driving inputs.";
-    if (item.repo == "PitStop") return "Search local maps and replays and adjust graphics.";
-    if (item.repo == "TM2WorldFirst") return "Choose the starting region for leaderboards.";
-    if (item.repo == "TopTimes") return "Track best finishes, session times and personal records.";
-#if TURBO
-    return "View campaign bests, targets and achievement counters.";
-#else
-    return "Explore map history, driving time, resets and finishes.";
-#endif
-}
+string Summary(Package@ item) { return item.summary; }
 
 void OpenMarket() {
     visible = !visible;
@@ -51,7 +41,7 @@ void TabButton(bool browse, const string &in label) {
 void Action(Package@ item) {
     if (item.blocked != "") {
         UI::TextDisabled(item.blocked);
-        if (UI::IsItemHovered()) UI::SetTooltip("A local copy is protected. slopMarket only manages active releases with matching filenames.");
+        if (UI::IsItemHovered()) UI::SetTooltip(item.conflictID != "" ? "Move " + item.conflictID + " out of Plugins before installing " + item.title + "." : "A local copy is protected. Only active releases with matching filenames can be updated.");
     } else if (busy) UI::TextDisabled("Working...");
     else if (item.CanInstall()) {
         UI::PushStyleColor(UI::Col::Button,vec4(.04,.43,.35,1));
@@ -83,7 +73,7 @@ void DrawPackages(uint count) {
         if (UI::Button(Icons::FileTextO + "##details",vec2(32,26))) OpenDetails(item);
         if (UI::IsItemHovered()) UI::SetTooltip("Features and release notes");
         UI::SameLine();
-        if (UI::Button(item.title,vec2(135,26))) OpenDetails(item);
+        if (UI::Button(item.label,vec2(135,26))) OpenDetails(item);
         if (UI::IsItemHovered()) UI::SetTooltip(Summary(item));
         UI::TableNextColumn();
         if (browsing) UI::TextWrapped(Summary(item));

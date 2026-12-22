@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "packages": [
+    {"repo":"slopReplay","title":"slopReplay++","game":"both","summary":"Follow ghosts, scrub replays and inspect driving inputs.","conflicts":["tm-ghosts2-0.7.2"]},
+    {"repo":"PitStop","title":"PitStop","game":"both","summary":"Search local maps and replays and adjust graphics."},
+    {"repo":"StatsButBetter","title":"StatsButBetter","game":"turbo","id":"StatsButBetter-Turbo","summary":"View campaign bests, targets and achievement counters.","conflicts":["StatsButBetter"],"versionAfter":"Turbo "},
+    {"repo":"StatsButBetter","title":"StatsButBetter","game":"tm2","summary":"Explore map history, driving time, resets and finishes."},
+    {"repo":"TM2WorldFirst","title":"TM2WorldFirst","game":"tm2","summary":"Choose the starting region for leaderboards.","conflicts":["TM2LeaderboardDefaults"]},
+    {"repo":"TopTimes","title":"Top Times","game":"both","summary":"Track best finishes, session times and personal records.","conflicts":["TopTimesExperimental"],"legacyTag":"TM","legacyVersion":"1.0"},
+    {"repo":"BestCheckpoints-LegacyPatch","title":"Best Checkpoints - Legacy Patch","label":"Best Checkpoints","game":"both","summary":"Compare opening laps, running laps and full-race splits.","conflicts":["BestCheckpoints","BestCheckpointsPatched"]}
+  ]
+}
