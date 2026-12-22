@@ -1,0 +1,92 @@
+string FileDigest(const string &in path, uint expected = 0) {
+    IO::File f(path, IO::FileMode::Read);
+    uint size = f.Size();
+    if (size < 22 || size > maxSize || (expected != 0 && size != expected)) throw("Unexpected package size");
+    auto data = f.Read(size);
+    if (data.ReadUInt32() != 0x04034b50) throw("Invalid .op archive");
+    data.Seek(0);
+    return HashBytes(data, size, true);
+}
+void Download(Package@ item) {
+    string path = item.Stage();
+    if (IO::FileExists(path)) IO::Delete(path);
+    auto request = Fetch(item.url);
+    request.SaveToFile(path);
+    if (FileDigest(path, item.bytes) != item.digest) throw("SHA-256 mismatch");
+}
+
+void LoadPackage(Package@ item, const string &in version) {
+    auto loaded = Meta::LoadPlugin(item.path, Meta::PluginSource::UserFolder, Meta::PluginType::Zip);
+    if (loaded is null || loaded.Name != item.title || loaded.Version != version || !loaded.Enabled)
+        throw("Openplanet could not load " + item.title + " " + version);
+}
+
+void Install(Package@ item) {
+    item.Inspect();
+    if (!item.CanInstall()) throw("Installation changed. Check again.");
+    string before = item.current;
+    string requested = item.latest;
+    // Never use cached metadata alone to authorize replacing a package.
+    Check(item);
+    if (item.latest != requested) throw("Release changed. Review the new version.");
+    activity = "Downloading " + item.title + " " + item.latest;
+    Download(item);
+    item.Inspect();
+    if (before != item.current || !item.CanInstall()) throw("Installation changed during download");
+    bool upgrade = before != "";
+    string backup = item.Backup();
+    string oldHash;
+    auto index = Meta::PluginIndex();
+    if (upgrade) {
+        oldHash = FileDigest(item.path);
+        if (IO::FileExists(backup)) IO::Delete(backup);
+        IO::Copy(item.path, backup);
+        if (FileDigest(backup) != oldHash) throw("Backup verification failed");
+        item.Inspect();
+        if (before != item.current || !item.CanInstall()) throw("Installation changed during backup");
+        index.AddTree(Meta::GetPluginFromID(item.id));
+    }
+    auto dependencies = index.TopologicalSort();
+    if (upgrade) {
+        auto previous = Meta::GetPluginFromID(item.id);
+        Meta::UnloadPlugin(previous);
+        @previous = null;
+        yield();
+    }
+    activity = "Loading " + item.title;
+    string failure;
+    bool replaced = false;
+    try {
+        if (Meta::GetPluginFromID(item.id) !is null) throw("Plugin is still loaded");
+        if (upgrade) {
+            if (FileDigest(item.path) != oldHash) throw("Installed file changed");
+            IO::Delete(item.path);
+        } else if (IO::FileExists(item.path)) throw("Destination already exists");
+        IO::Move(item.Stage(), item.path);
+        replaced = true;
+        if (FileDigest(item.path, item.bytes) != item.digest) throw("Could not verify installed file");
+        LoadPackage(item, item.latest);
+    } catch {
+        failure = getExceptionInfo();
+        auto failed = Meta::GetPluginFromID(item.id);
+        if (replaced && failed !is null) {
+            Meta::UnloadPlugin(failed);
+            @failed = null;
+            yield();
+        }
+        if (replaced && IO::FileExists(item.path)) IO::Delete(item.path);
+        if (upgrade && Meta::GetPluginFromID(item.id) is null) {
+            if (!IO::FileExists(item.path)) IO::Copy(backup, item.path);
+            if (FileDigest(item.path) != oldHash) throw("Check backup in slopMarket storage");
+            LoadPackage(item, before);
+        }
+    }
+    for (uint i = 0; i < dependencies.Length; i++) {
+        auto dep = dependencies[i];
+        if (dep.Path.Replace("\\","/").ToLower() == item.path.Replace("\\","/").ToLower()) continue;
+        if (Meta::LoadPlugin(dep.Path, dep.Source, dep.Type) is null) failure = "Reload dependent plugins from Openplanet";
+    }
+    if (failure != "") throw(failure);
+}
+
+

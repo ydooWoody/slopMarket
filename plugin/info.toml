@@ -1,0 +1,10 @@
+[meta]
+name = "slopMarket"
+author = "ydooWoody"
+version = "1.0.0"
+category = "Utilities"
+description = "Browse, install and update ydooWoody's GitHub releases in game."
+
+[script]
+module = "slopMarket"
+controls_other_plugins = true
