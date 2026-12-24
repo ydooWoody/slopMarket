@@ -23,12 +23,13 @@ int64 VersionNumber(string v) {
 
 class Package {
     InfoPage page;
+    string author = owner;
     string repo, id, title, label, summary, path, current, blocked;
     string[] conflicts;
     string conflictID, versionAfter, legacyTag, legacyVersion;
     string latest, tag, url, digest, problem;
     uint bytes;
-    bool selected;
+    bool selected, pendingAuto;
 
     Package(const string &in slug, const string &in label, const string &in filename) {
         repo = slug;
@@ -38,11 +39,13 @@ class Package {
         path = IO::FromDataFolder("Plugins/" + id + ".op");
     }
 
-    string Base() { return "https://github.com/" + owner + "/" + repo; }
+    string Source() { return author + "/" + repo; }
+    string Base() { return "https://github.com/" + Source(); }
+    string CacheKey() { return author == owner ? id : author + "." + repo + "." + id; }
     // The temporary updater and the market use the same profile and backup.
     string Backup() { return MarketStorage(id + ".previous"); }
     string Stage() { return MarketStorage(id + ".download"); }
-    string Cache() { return MarketStorage(id + ".json"); }
+    string Cache() { return MarketStorage(CacheKey() + ".json"); }
     bool Newer() { return blocked == "" && current != "" && VersionNumber(latest) > VersionNumber(current); }
     bool CanInstall() { return blocked == "" && latest != "" && (current == "" || Newer()); }
 
@@ -74,6 +77,7 @@ class Package {
             if (IO::FileExists(path)) blocked = "Not loaded";
         } else if (p.Type != Meta::PluginType::Zip || p.Source != Meta::PluginSource::UserFolder
             || p.SourcePath.Replace("\\","/").ToLower() != path.Replace("\\","/").ToLower()
+            || (author != owner && p.Author != author)
             || !IO::FileExists(path) || !p.Enabled || p.Name != title || VersionNumber(current) < 0) {
             blocked = "Unmanaged";
         }
@@ -135,7 +139,7 @@ Net::HttpRequest@ Fetch(const string &in url) {
 void Check(Package@ item) {
     item.problem = "";
     item.latest = "";
-    auto req = Fetch("https://api.github.com/repos/" + owner + "/" + item.repo + "/releases/latest");
+    auto req = Fetch("https://api.github.com/repos/" + item.Source() + "/releases/latest");
     auto release = req.Json();
     item.ReadRelease(release);
     try {

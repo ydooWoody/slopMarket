@@ -7,6 +7,8 @@ string MarketStorage(const string &in name) {
     return IO::FromDataFolder("PluginStorage/slopMarket/" + name);
 }
 
+bool CanAutoUpdate(Package@ item) { return false; }
+
 void Report(const string &in file, const string &in text) {
     IO::File output(MarketStorage(file), IO::FileMode::Write);
     output.WriteLine(text);

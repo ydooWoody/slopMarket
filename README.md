@@ -1,6 +1,6 @@
 # slopMarket
 
-Browse, install and update ydooWoody's Openplanet plugins in TrackMania² and Trackmania Turbo.
+Browse, install and update Openplanet plugins from trusted authors in TrackMania² and Trackmania Turbo.
 
 ## Install
 
@@ -21,10 +21,11 @@ Browse, install and update ydooWoody's Openplanet plugins in TrackMania² and Tr
 
 Click a plugin name or its document icon in either list. **Overview** shows the description and features for your game. In **Changelog**, select a release to read its notes. Use **Refresh** to fetch the page again. Offline, slopMarket uses cached information and bundled overviews.
 
-**Check now** refreshes GitHub data. **Check daily** enables automatic checks and notifications. Installing a release always requires a click.
+**Check now** refreshes GitHub data. **Check daily** enables automatic checks and notifications. New installs always require a click. With **Auto-update eligible plugins in menus** enabled (the default), a successful online check also updates installed plugins marked **(auto)**. BigBang1112 currently has this flag. Other updates, including slopMarket itself, remain manual. Updates wait while a playground or editor is open. **Update all** covers every author, even when filtering.
 
 | Plugin | TM2 | Turbo |
 | --- | --- | --- |
+| [Vehicle Item Unlock](https://github.com/BigBang1112/vehicle-item-unlock) by BigBang1112 | Yes | No |
 | [slopReplay++](https://github.com/ydooWoody/slopReplay) | Yes | Yes |
 | [PitStop](https://github.com/ydooWoody/PitStop) | Yes | Yes |
 | [StatsButBetter](https://github.com/ydooWoody/StatsButBetter) | Yes | Yes, separate package |
@@ -32,7 +33,7 @@ Click a plugin name or its document icon in either list. **Overview** shows the 
 | [Top Times](https://github.com/ydooWoody/TopTimes) | Yes | Yes |
 | [Best Checkpoints - Legacy Patch](https://github.com/ydooWoody/BestCheckpoints-LegacyPatch) | Yes | Yes |
 
-This table lists the bundled plugins. Version 1.2 or newer fetches [Catalog.json](plugin/Catalog.json) on Check now and daily checks. Startup uses the last valid catalog or the bundled list. A source folder, alternate build or disabled package can block installation to prevent conflicts. Version comparisons do not indicate whether a plugin compiled successfully. Optional Windows helpers are updated separately.
+This table lists the bundled plugins. Version 1.4 fetches [CatalogV2.json](plugin/CatalogV2.json) on Check now and daily checks. Startup uses the last valid catalog or the bundled list. A source folder, alternate build or disabled package can block installation to prevent conflicts. Version comparisons do not indicate whether a plugin compiled successfully. Optional Windows helpers are updated separately.
 
 The slopMarket row is built in. Keep its reserved ID out of Catalog.json so older clients can keep refreshing. Build.ps1 bundles a temporary Openplanet updater in the same download. It runs from the current profile's storage, rechecks the selected GitHub release and uses the regular verified installation and rollback logic. The reloaded market unloads it and removes its temporary files. No Windows helper or second installation is required.
 
@@ -42,15 +43,15 @@ slopMarket checks the repository, asset URL, filename, size and GitHub SHA-256 d
 
 ## Adding a plugin
 
-Publish the stable release and its overview first. Edit the packages array in [plugin/Catalog.json](plugin/Catalog.json). Each row uses repo, title (exact Openplanet display name), game (both, tm2 or turbo), and summary. The optional label shortens the button. The optional conflicts array lists older IDs that must be moved out of Plugins before installation.
+Publish a stable release first. Edit the packages array in [CatalogV2.json](plugin/CatalogV2.json). Keep Catalog.json intact for older clients. Set owner to the exact GitHub login (defaults to ydooWoody). External packages must credit that login exactly in info.toml. The owner must appear in the publishers list in plugin/Registry.as. To approve another author, add a Publisher entry with their login and an explicit boolean for automatic updates, update tests and ship a market release. Catalog rows cannot grant that permission. Each row uses repo, title (exact Openplanet display name), game (both, tm2 or turbo), and summary. The optional label shortens the button. The optional conflicts array lists older IDs that must be moved out of Plugins before installation.
 
-The repository must belong to ydooWoody. Use letters, digits, hyphens and underscores for the repository slug. The package ID defaults to the repository name. An optional id can append a hyphen and platform suffix. Attach ID.op. For separate platform versions see versionAfter on the Turbo entry. The optional legacyTag and legacyVersion pair handles old nonnumeric tags.
+Use letters, digits, hyphens and underscores for the repository slug. The package ID defaults to the repository name. An optional id can append a hyphen and platform suffix or use a case-insensitive match with repository hyphens and underscores removed. Attach ID.op. For separate platform versions see versionAfter on the Turbo entry. The optional legacyTag and legacyVersion pair handles old nonnumeric tags.
 
 Run node TestCatalog.cjs, review both game lists, and push the validated JSON to main. Check now picks it up after GitHub refreshes its cache. Catalog edits require no new market release. Refresh bundled pages when packaging a new market version. The catalog accepts at most 64 rows and 128 KiB. A failed refresh keeps the previous list.
 
 ## Maintaining plugin pages
 
-Edit `SLOPMARKET.md` at the root of each plugin's main branch. Start with `# Plugin name`, a short description and a feature list. Put shared details first, then use optional `## TM2` and `## Turbo` sections for game-specific features. Push changes alongside the release. slopMarket reads the page directly from GitHub and shows stable release notes from the 20 most recent release entries.
+Edit SLOPMARKET.md at the root of each plugin's default branch. If unavailable, the market tries README.md. External entries use the catalog summary offline until a page has been cached. Start with `# Plugin name`, a short description and a feature list. Put shared details first, then use optional `## TM2` and `## Turbo` sections for game-specific features. Push changes alongside the release. slopMarket reads the page directly from GitHub and shows stable release notes from the 20 most recent release entries.
 
 Run `./Build.ps1 -RefreshPages` with the sibling plugin checkouts available to refresh the bundled overviews. Commit the resulting `plugin/Pages.json` so standalone builds can use it.
 

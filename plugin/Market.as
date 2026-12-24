@@ -1,4 +1,21 @@
 bool browsing = false;
+string authorFilter;
+
+bool MatchesFilter(Package@ item) {
+    return authorFilter == "" || item.author == authorFilter;
+}
+
+void AuthorFilter() {
+    UI::SetNextItemWidth(172);
+    if (UI::BeginCombo("Author", authorFilter == "" ? "All authors" : authorFilter)) {
+        if (UI::Selectable("All authors", authorFilter == "")) authorFilter = "";
+        for (uint i = 0; i < publishers.Length; i++) {
+            string login = publishers[i].name;
+            if (UI::Selectable(login, authorFilter == login)) authorFilter = login;
+        }
+        UI::EndCombo();
+    }
+}
 
 bool Missing(Package@ item) {
     return item.current == "" && item.blocked == "";
@@ -55,7 +72,7 @@ void Action(Package@ item) {
 void DrawPackages(uint count) {
     if (count == 0) {
         UI::Dummy(vec2(0,18));
-        UI::TextWrapped(browsing ? "All compatible plugins in this catalog are installed." : "No plugins installed yet. Select Not installed to browse the catalog.");
+        UI::TextWrapped(authorFilter != "" ? "No matching plugins in this tab." : browsing ? "All compatible plugins in this catalog are installed." : "No plugins installed yet. Select Not installed to browse the catalog.");
         return;
     }
     if (!UI::BeginTable(browsing ? "browse" : "installed",4,UI::TableFlags::RowBg)) return;
@@ -66,7 +83,7 @@ void DrawPackages(uint count) {
     UI::TableHeadersRow();
     for (uint i = 0; i < catalog.Length; i++) {
         auto item = catalog[i];
-        if (Missing(item) != browsing) continue;
+        if (!MatchesFilter(item) || Missing(item) != browsing) continue;
         UI::PushID(item.id);
         UI::TableNextRow();
         UI::TableNextColumn();
@@ -75,6 +92,7 @@ void DrawPackages(uint count) {
         UI::SameLine();
         if (UI::Button(item.label,vec2(135,26))) OpenDetails(item);
         if (UI::IsItemHovered()) UI::SetTooltip(Summary(item));
+        UI::TextDisabled(item.author + (FindPublisher(item.author).autoUpdate && autoUpdates ? "  (auto)" : ""));
         UI::TableNextColumn();
         if (browsing) UI::TextWrapped(Summary(item));
         else UI::Text(item.current == "" ? "-" : item.current);
@@ -89,19 +107,25 @@ void DrawPackages(uint count) {
 
 void RenderInterface() {
     if (!visible) return;
-    UI::SetNextWindowSize(735,390,UI::Cond::FirstUseEver);
+    UI::SetNextWindowSize(755,480,UI::Cond::FirstUseEver);
     if (UI::Begin(windowName,visible)) {
 #if TURBO
-        UI::TextDisabled("TRACKMANIA TURBO    /    ydooWoody on GitHub");
+        UI::TextDisabled("TRACKMANIA TURBO    /    Trusted authors");
 #else
-        UI::TextDisabled("TRACKMANIA 2    /    ydooWoody on GitHub");
+        UI::TextDisabled("TRACKMANIA 2    /    Trusted authors");
 #endif
         if (details !is null) {
             DrawDetails(details);
             UI::End();
             return;
         }
-        uint missing = MissingCount(), installed = catalog.Length - missing;
+        AuthorFilter();
+        uint missing = 0, installed = 0;
+        for (uint i = 0; i < catalog.Length; i++) {
+            if (!MatchesFilter(catalog[i])) continue;
+            if (Missing(catalog[i])) missing++;
+            else installed++;
+        }
         uint updates = CountUpdates();
         UI::Dummy(vec2(0,4));
         TabButton(false,"Installed (" + installed + ")");
@@ -122,10 +146,12 @@ void RenderInterface() {
         DrawPackages(browsing ? missing : installed);
         UI::Separator();
         automatic = UI::Checkbox("Check daily",automatic);
-        if (activity != "") { UI::SameLine(); UI::TextWrapped(activity); }
+        UI::SameLine();
+        autoUpdates = UI::Checkbox("Auto-update eligible plugins in menus", autoUpdates);
+        if (activity != "") UI::TextWrapped(activity);
         for (uint i = 0; i < catalog.Length; i++)
             if (catalog[i].problem != "") UI::TextWrapped(catalog[i].title + " - " + catalog[i].problem);
-        UI::TextDisabled("Update between runs. slopMarket reloads last and its window may close.");
+        UI::TextDisabled("Update all includes every author. slopMarket reloads last and its window may close.");
     }
     UI::End();
 }

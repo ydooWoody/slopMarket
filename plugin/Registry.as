@@ -1,4 +1,4 @@
-// The catalog may select repositories under the fixed owner. It cannot
+// The catalog may select repositories from trusted authors. It cannot
 // supply download URLs, paths, executable code or alternate update hosts.
 bool SafeSlug(const string &in value, bool dots = false) {
     if (value.Length == 0 || value.Length > 90 || value.StartsWith(".") || value.EndsWith(".") || value.Contains("..")) return false;
@@ -8,7 +8,7 @@ bool SafeSlug(const string &in value, bool dots = false) {
         if (c != 45 && c != 95 && !(dots && c == 46)) return false;
     }
     string key = value.ToLower().Split(".")[0];
-    if (key == "slopmarket" || key == "con" || key == "prn" || key == "nul" || key == "aux") return false;
+    if (key == "slopmarket" || key == "slopmarketupdater" || key == "con" || key == "prn" || key == "nul" || key == "aux") return false;
     if (key.Length == 4 && (key.StartsWith("com") || key.StartsWith("lpt")) && key[3] >= 48 && key[3] <= 57) return false;
     return true;
 }
@@ -21,9 +21,35 @@ string Field(Json::Value@ entry, const string &in key, const string &in fallback
     return value;
 }
 
+class Publisher {
+    string name;
+    bool autoUpdate;
+    Publisher(const string &in login, bool enabled) {
+        name = login;
+        autoUpdate = enabled;
+    }
+}
+
+// Only a market release can grant publisher or automatic update privileges.
+Publisher@[] publishers = {
+    Publisher("ydooWoody", false),
+    Publisher("BigBang1112", true)
+};
+
+Publisher@ FindPublisher(const string &in login) {
+    for (uint i = 0; i < publishers.Length; i++)
+        if (publishers[i].name == login) return publishers[i];
+    return null;
+}
+
+bool MatchesRepo(const string &in repo, const string &in id) {
+    if (id == repo || id.StartsWith(repo + "-")) return true;
+    return repo.Replace("-", "").Replace("_", "").ToLower() == id.ToLower();
+}
+
 void ReadCatalog(Json::Value@ root) {
     if (root is null || root.GetType() != Json::Type::Object || !root.HasKey("schema") ||
-        int(root["schema"]) != 1 || !root.HasKey("packages")) throw("Unknown catalog schema");
+        int(root["schema"]) != 2 || !root.HasKey("packages")) throw("Unknown catalog schema");
     auto rows = root["packages"];
     if (rows.GetType() != Json::Type::Array || rows.Length == 0 || rows.Length > 64) throw("Invalid catalog size");
     Package@[] next;
@@ -38,13 +64,16 @@ void ReadCatalog(Json::Value@ root) {
 #else
         if (game == "turbo") continue;
 #endif
+        string author = Field(row, "owner", owner);
+        if (FindPublisher(author) is null || row.HasKey("autoUpdate")) throw("Invalid publisher policy");
         string repo = Field(row, "repo");
         string id = Field(row, "id", repo);
-        if (!SafeSlug(repo) || !SafeSlug(id) || (id != repo && !id.StartsWith(repo + "-")) ||
+        if (!SafeSlug(repo) || !SafeSlug(id) || !MatchesRepo(repo, id) ||
             ids.Find(id.ToLower()) >= 0) throw("Invalid or duplicate package ID");
         ids.InsertLast(id.ToLower());
         string title = Field(row, "title");
         Package item(repo, title, id);
+        item.author = author;
         item.label = Field(row, "label", title);
         item.summary = Field(row, "summary");
         if (title == "" || item.summary == "") throw("Missing title or summary");
@@ -82,19 +111,19 @@ void ReadCatalog(Json::Value@ root) {
     catalog = next;
 }
 
-string CatalogCache() { return IO::FromStorageFolder("catalog-v1.cache"); }
+string CatalogCache() { return IO::FromStorageFolder("catalog-v2.cache"); }
 
 void StartCatalog() {
     if (IO::FileExists(CatalogCache())) {
         try { ReadCatalog(Json::FromFile(CatalogCache())); return; }
         catch { warn("Ignoring invalid cached catalog."); }
     }
-    ReadCatalog(Json::FromFile("Catalog.json"));
+    ReadCatalog(Json::FromFile("CatalogV2.json"));
 }
 
 bool RefreshCatalog() {
     try {
-        auto req = Fetch("https://raw.githubusercontent.com/" + owner + "/slopMarket/main/plugin/Catalog.json");
+        auto req = Fetch("https://raw.githubusercontent.com/" + owner + "/slopMarket/main/plugin/CatalogV2.json");
         string body = req.String();
         if (body.Length > 131072) throw("Catalog too large");
         ReadCatalog(req.Json());

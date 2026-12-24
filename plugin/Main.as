@@ -1,5 +1,7 @@
 [Setting name="Check GitHub daily"]
 bool automatic = true;
+[Setting name="Auto-update eligible plugins in menus"]
+bool autoUpdates = true;
 [Setting hidden]
 string lastCheck = "0";
 array<Package@> catalog;
@@ -11,6 +13,43 @@ uint CountUpdates() {
     uint n = 0;
     for (uint i = 0; i < catalog.Length; i++) if (catalog[i].Newer()) n++;
     return n;
+}
+
+bool InMenu() {
+    auto app = cast<CGameManiaPlanet>(GetApp());
+    return app !is null && app.CurrentPlayground is null && app.Editor is null;
+}
+
+bool CanAutoUpdate(Package@ item) {
+    auto publisher = FindPublisher(item.author);
+    return autoUpdates && publisher !is null && publisher.autoUpdate
+        && item.id != "slopMarket" && item.Newer() && InMenu();
+}
+
+void RunPendingUpdates() {
+    if (!autoUpdates || !InMenu()) return;
+    uint updated = 0, failed = 0;
+    for (uint i = 0; i < catalog.Length; i++) {
+        auto item = catalog[i];
+        if (!item.pendingAuto) continue;
+        if (!InMenu() || !autoUpdates) break;
+        item.pendingAuto = false;
+        try {
+            item.Inspect();
+            if (!CanAutoUpdate(item)) continue;
+            Install(item, true);
+            updated++;
+        } catch {
+            item.problem = getExceptionInfo();
+            warn(item.id + " " + item.problem);
+            failed++;
+        }
+        item.Inspect();
+    }
+    if (updated + failed > 0) {
+        activity = "Auto-updated " + updated + (failed > 0 ? ". Failed " + failed + ". See slopMarket." : " plugin(s).");
+        UI::ShowNotification(windowName, activity, 7500);
+    }
 }
 
 void Main() {
@@ -27,7 +66,12 @@ void Main() {
             busy = true;
             Refresh();
         }
-        sleep(60000);
+        else if (!busy && autoUpdates) {
+            busy = true;
+            RunPendingUpdates();
+            busy = false;
+        }
+        sleep(15000);
     }
 }
 
@@ -38,10 +82,12 @@ void Refresh() {
     uint failures = 0;
     for (uint i = 0; i < catalog.Length; i++) {
         auto item = catalog[i];
+        item.pendingAuto = false;
         activity = "Checking " + item.title + "...";
         try {
             item.Inspect();
             Check(item);
+            item.pendingAuto = online && autoUpdates && FindPublisher(item.author).autoUpdate && item.Newer();
             trace(item.id + " installed=" + item.current + " latest=" + item.latest + " " + item.blocked);
         } catch {
             item.problem = getExceptionInfo();
@@ -49,10 +95,11 @@ void Refresh() {
             failures++;
         }
     }
-    busy = false;
-    uint n = CountUpdates();
     activity = failures > 0 ? "Some checks failed. Try again later." : "Release list refreshed.";
     if (!online) activity = "Using saved catalog. " + activity;
+    RunPendingUpdates();
+    busy = false;
+    uint n = CountUpdates();
     if (n > 0 && !visible) UI::ShowNotification(windowName, "" + n + " update(s) available. Open slopMarket from the top bar.", 9000);
 }
 
@@ -61,6 +108,7 @@ void ApplySelection() {
     for (uint i = 0; i < catalog.Length; i++) {
         auto item = catalog[i];
         if (!item.selected) continue;
+        item.pendingAuto = false;
         item.selected = false;
         item.problem = "";
         activity = "Verifying " + item.title;

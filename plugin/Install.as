@@ -17,14 +17,14 @@ void Download(Package@ item) {
 
 void LoadPackage(Package@ item, const string &in version) {
     auto loaded = Meta::LoadPlugin(item.path, Meta::PluginSource::UserFolder, Meta::PluginType::Zip);
-    if (loaded is null || loaded.Name != item.title || loaded.Version != version || !loaded.Enabled)
+    if (loaded is null || (item.author != owner && loaded.Author != item.author) || loaded.Name != item.title || loaded.Version != version || !loaded.Enabled)
         throw("Openplanet could not load " + item.title + " " + version);
 }
 
-void Install(Package@ item) {
+void Install(Package@ item, bool unattended = false) {
     if (item.id == "slopMarket" && !isUpdater) throw("Self-update requires the bundled updater");
     item.Inspect();
-    if (!item.CanInstall()) throw("Installation changed. Check again.");
+    if (!item.CanInstall() || (unattended && !item.Newer())) throw("Installation changed. Check again.");
     string before = item.current;
     string requested = item.latest;
     // Never use cached metadata alone to authorize replacing a package.
@@ -49,6 +49,7 @@ void Install(Package@ item) {
     }
     auto dependencies = index.TopologicalSort();
     if (upgrade) {
+        if (unattended && !CanAutoUpdate(item)) throw("Automatic update deferred. Try again from the menu.");
         auto previous = Meta::GetPluginFromID(item.id);
         Meta::UnloadPlugin(previous);
         @previous = null;

@@ -6,11 +6,10 @@ $src = Join-Path $PSScriptRoot 'plugin'
 if ($RefreshPages) {
     # Refresh the bundled offline copy from sibling checkouts in this workspace.
     $pages = [ordered]@{}
-    $catalog = Get-Content -LiteralPath "$src/Catalog.json" -Raw -Encoding UTF8 | ConvertFrom-Json
-    foreach ($repo in (($catalog.packages.repo + @('slopMarket')) | Sort-Object -Unique)) {
+    $catalog = Get-Content -LiteralPath "$src/CatalogV2.json" -Raw -Encoding UTF8 | ConvertFrom-Json
+    foreach ($repo in ((($catalog.packages | Where-Object { !$_.owner -or $_.owner -eq "ydooWoody" }).repo + @('slopMarket')) | Sort-Object -Unique)) {
         if ($repo -notmatch '^[a-zA-Z0-9_-]+$') { throw "Invalid repository name" }
         $dir = Join-Path (Split-Path $PSScriptRoot -Parent) $repo
-        if ($repo -eq 'slopReplay') { $dir = Join-Path $dir 'github-release/slopReplay' }
         $page = [IO.File]::ReadAllText((Join-Path $dir 'SLOPMARKET.md')).Replace("`r","").Trim()
         if (!$page.StartsWith('# ') -or !$page.Contains("`n- ")) { throw "Invalid overview for $repo" }
         $pages[$repo] = $page
@@ -45,7 +44,7 @@ try {
     } finally { $z.Dispose() }
     $z = [IO.Compression.ZipFile]::OpenRead($temp)
     try {
-        if (!$z.GetEntry('info.toml') -or !$z.GetEntry('Main.as') -or !$z.GetEntry('Catalog.json') -or !$z.GetEntry('Pages.json') -or !$z.GetEntry('Updater.json') -or ($z.Entries.FullName -notmatch '^(info\.toml|Pages\.json|Catalog\.json|Updater\.json|[A-Za-z]+\.as)$')) { throw 'Unexpected files in package' }
+        if (!$z.GetEntry('info.toml') -or !$z.GetEntry('Main.as') -or !$z.GetEntry('CatalogV2.json') -or !$z.GetEntry('Pages.json') -or !$z.GetEntry('Updater.json') -or ($z.Entries.FullName -notmatch '^(info\.toml|Pages\.json|Catalog(V2)?\.json|Updater\.json|[A-Za-z]+\.as)$')) { throw 'Unexpected files in package' }
     } finally { $z.Dispose() }
     Copy-Item -LiteralPath $temp -Destination $out -Force
 } finally { Remove-Item -LiteralPath $temp }

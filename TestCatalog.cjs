@@ -1,11 +1,14 @@
 const fs = require("node:fs");
 const assert = require("node:assert/strict");
 const read = name => fs.readFileSync(__dirname + "/plugin/" + name, "utf8");
-const registry = JSON.parse(read("Catalog.json"));
+const registry = JSON.parse(read("CatalogV2.json"));
+const legacy = JSON.parse(read("Catalog.json"));
+assert.equal(legacy.schema, 1);
+assert(legacy.packages.every(r => !r.owner));
 const pages = JSON.parse(read("Pages.json"));
-assert.equal(registry.schema, 1);
+assert.equal(registry.schema, 2);
 assert(registry.packages.length > 0 && registry.packages.length <= 64);
-assert(Buffer.byteLength(read("Catalog.json")) <= 131072);
+assert(Buffer.byteLength(read("CatalogV2.json")) <= 131072);
 
 // Exercise the exact path-character and reserved-name rules using JS strings.
 let source = read("Registry.as").split("string Field")[0]
@@ -23,13 +26,37 @@ assert(pages.slopMarket.startsWith("# slopMarket"));
 assert(read("Registry.as").includes('Package market("slopMarket", "slopMarket", "slopMarket")'));
 assert(read("Registry.as").includes("next.InsertLast(market);\n    catalog = next;") ||
        read("Registry.as").includes("next.InsertLast(market);\r\n    catalog = next;"));
-for(const game of ["tm2","turbo"]){
+assert(!safe("slopMarketUpdater"));
+const publishers = new Map([...read("Registry.as").matchAll(/Publisher\("([^"]+)", (true|false)\)/g)]
+    .map(([,name,flag]) => [name, flag==="true"]));
+assert.equal(publishers.get("BigBang1112"),true);
+assert.equal(publishers.get("ydooWoody"),false);
+const matches = new Function("repo","id",read("Registry.as").split("bool MatchesRepo")[1]
+    .split("{")[1].split("}")[0].replaceAll(".Replace(", ".replaceAll(")
+    .replaceAll(".ToLower()",".toLowerCase()").replace(".StartsWith(",".startsWith("));
+assert(matches("vehicle-item-unlock","VehicleItemUnlock"));
+assert(!matches("vehicle-item-unlock","PitStop"));
+const canAuto = new Function("item","autoUpdates","FindPublisher","InMenu",read("Main.as")
+    .split("bool CanAutoUpdate")[1].split("{")[1].split("}")[0]
+    .replace("auto publisher","const publisher").replace("!is null","!== null"));
+const eligible = (author, newer=true, menu=true, enabled=true, id="VehicleItemUnlock") =>
+    canAuto({author,id,Newer:()=>newer},enabled,
+        name=>publishers.has(name)?{autoUpdate:publishers.get(name)}:null,()=>menu);
+assert(eligible("BigBang1112"));
+assert(!eligible("unknown") && !eligible("ydooWoody"));
+assert(!eligible("BigBang1112",false) && !eligible("BigBang1112",true,false));
+assert(!eligible("BigBang1112",true,true,false));
+assert(!eligible("BigBang1112",true,true,true,"slopMarket"));
+
+function validate(rows,game){
+
   const ids = new Set();
-  for(const r of registry.packages) {
+  for(const r of rows) {
+    assert(publishers.has(r.owner ?? "ydooWoody") && !("autoUpdate" in r));
     assert(["tm2","turbo","both"].includes(r.game));
     if(r.game!=="both" && game!==r.game)continue;
     const id=r.id || r.repo;
-    assert(safe(id) && safe(r.repo) && (id===r.repo || id.startsWith(r.repo+"-")));
+    assert(safe(id) && safe(r.repo) && matches(r.repo,id));
     assert(!ids.has(id.toLowerCase()));ids.add(id.toLowerCase());
     for(const v of [r.title,r.summary,r.label||r.title])assert(v.trim() && v.length<=200 && !/[#\r\n]/.test(v));
     for(const alt of r.conflicts||[])assert(safe(alt,true) && alt.toLowerCase()!==id.toLowerCase());
@@ -39,5 +66,16 @@ for(const game of ["tm2","turbo"]){
   assert(ids.size>0);
   assert(!ids.has("slopmarket"));
   ids.add("slopmarket");
+  return ids;
+}
+for(const game of ["tm2","turbo"]){
+  const ids=validate(registry.packages,game);
+  assert.equal(ids.has("vehicleitemunlock"),game==="tm2");
   console.log(game,Array.from(ids).join(", "));
 }
+const vehicle=registry.packages.find(r=>r.id==="VehicleItemUnlock");
+assert.equal(vehicle.owner,"BigBang1112");
+assert.equal(vehicle.title,"Vehicle Item Unlock");
+for(const row of [{owner:"unknown"},{autoUpdate:true},{repo:"slopMarket"},{id:"../Bad"}])
+  assert.throws(()=>validate([{...vehicle,...row}],"tm2"));
+assert.throws(()=>validate([vehicle,{...vehicle,owner:"ydooWoody",id:"vehicleitemunlock"}],"tm2"));

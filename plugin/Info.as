@@ -75,20 +75,26 @@ void LoadDetails(ref@ context) {
     page.warning = "";
     string requestedTag = item.tag;
     try {
-        auto req = Fetch("https://raw.githubusercontent.com/" + owner + "/" + item.repo + "/main/SLOPMARKET.md");
-        string content = req.String();
-        page.overview = ForGame(content);
-        SavePageData(IO::FromStorageFolder(item.id + ".md"), content);
+        string root = "https://raw.githubusercontent.com/" + item.Source() + "/HEAD/";
+        string content;
+        try {
+            content = Fetch(root + "SLOPMARKET.md").String();
+            page.overview = ForGame(content);
+        } catch {
+            content = Fetch(root + "README.md").String();
+            page.overview = ForGame(content);
+        }
+        SavePageData(IO::FromStorageFolder(item.CacheKey() + ".md"), content);
         trace("Overview loaded for " + item.id);
     } catch {
         page.warning = "Offline overview. ";
         warn(item.id + " overview: " + getExceptionInfo());
     }
     try {
-        auto req = Fetch("https://api.github.com/repos/" + owner + "/" + item.repo + "/releases?per_page=20");
+        auto req = Fetch("https://api.github.com/repos/" + item.Source() + "/releases?per_page=20");
         auto entries = req.Json();
         page.ReadHistory(entries);
-        SavePageData(IO::FromStorageFolder(item.id + ".history.json"), Json::Write(entries));
+        SavePageData(IO::FromStorageFolder(item.CacheKey() + ".history.json"), Json::Write(entries));
         trace("Release history loaded for " + item.id + " (" + page.notes.Length + ")");
     } catch {
         page.warning += "Could not refresh release notes.";
@@ -113,16 +119,17 @@ void OpenDetails(Package@ item) {
         page.overview = Summary(item);
         try {
             auto pages = Json::FromFile("Pages.json");
-            page.overview = ForGame(string(pages[item.repo]));
+            string key = item.author == owner ? item.repo : item.Source();
+            if (pages.HasKey(key)) page.overview = ForGame(string(pages[key]));
         } catch { warn("No bundled page for " + item.id); }
-        string path = IO::FromStorageFolder(item.id + ".md");
+        string path = IO::FromStorageFolder(item.CacheKey() + ".md");
         if (IO::FileExists(path)) {
             try {
                 IO::File file(path, IO::FileMode::Read);
                 page.overview = ForGame(file.ReadToEnd());
             } catch { warn("Invalid cached overview for " + item.id); }
         }
-        string history = IO::FromStorageFolder(item.id + ".history.json");
+        string history = IO::FromStorageFolder(item.CacheKey() + ".history.json");
         if (IO::FileExists(history)) {
             try { page.ReadHistory(Json::FromFile(history)); } catch { warn("Invalid cached notes for " + item.id); }
         }
@@ -176,12 +183,13 @@ void DrawDetails(Package@ item) {
     UI::SameLine();
     Action(item);
     UI::Dummy(vec2(0,4));
+    UI::TextDisabled(item.Source());
     InfoTab(false, Icons::List + "  Overview");
     UI::SameLine();
     InfoTab(true, Icons::History + "  Changelog");
     UI::SameLine();
     if (UI::Button(Icons::Github + "  GitHub",vec2(108,30)))
-        OpenBrowserURL(item.Base() + (showLog ? "/releases" : "/blob/main/SLOPMARKET.md"));
+        OpenBrowserURL(item.Base() + (showLog ? "/releases" : ""));
     UI::SameLine();
     if (page.fetching) UI::TextDisabled("Refreshing...");
     else if (UI::Button(Icons::Refresh + "  Refresh",vec2(110,30))) RefreshDetails(item);

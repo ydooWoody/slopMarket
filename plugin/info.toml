@@ -1,9 +1,9 @@
 [meta]
 name = "slopMarket"
 author = "ydooWoody"
-version = "1.3.0"
+version = "1.4.0"
 category = "Utilities"
-description = "Browse, install and update ydooWoody's GitHub releases in game."
+description = "Browse, install and update plugins from trusted GitHub authors in game."
 
 [script]
 module = "slopMarket"
