@@ -23,17 +23,18 @@ void RemoveUpdateFiles() {
     }
 }
 
-void StartUpdate(Package@ item) {
+void StartUpdate(Package@ item, bool unattended = false) {
     item.Inspect();
-    if (!item.Newer() || item.repo != "slopMarket") throw("Check the installed market version again.");
+    if (!item.Newer() || item.author != owner || item.id != "slopMarket" || item.repo != "slopMarket") throw("Check the installed market version again.");
     if (Meta::GetPluginFromID(updaterID) !is null) throw("Updater already loaded. Restart the game.");
     RemoveUpdateFiles();
     auto bundle = Json::FromFile("Updater.json");
     WriteUpdater(bundle["bytes"]);
     if (FileDigest(UpdaterPath()) != string(bundle["digest"])) throw("Bundled updater verification failed");
+    if (unattended && !CanAutoUpdate(item)) throw("Automatic market update deferred.");
     {
         IO::File request(MarketStorage("update.request"), IO::FileMode::Write);
-        request.WriteLine(item.latest);
+        request.WriteLine((unattended ? "auto:" : "") + item.latest);
     }
     activity = "Updating slopMarket to " + item.latest + "...";
     Meta::LoadPlugin(UpdaterPath(), Meta::PluginSource::UserFolder, Meta::PluginType::Zip);

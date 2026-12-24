@@ -30,23 +30,43 @@ assert(!safe("slopMarketUpdater"));
 const publishers = new Map([...read("Registry.as").matchAll(/Publisher\("([^"]+)", (true|false)\)/g)]
     .map(([,name,flag]) => [name, flag==="true"]));
 assert.equal(publishers.get("BigBang1112"),true);
-assert.equal(publishers.get("ydooWoody"),false);
+assert.equal(publishers.get("ydooWoody"),true);
 const matches = new Function("repo","id",read("Registry.as").split("bool MatchesRepo")[1]
     .split("{")[1].split("}")[0].replaceAll(".Replace(", ".replaceAll(")
     .replaceAll(".ToLower()",".toLowerCase()").replace(".StartsWith(",".startsWith("));
 assert(matches("vehicle-item-unlock","VehicleItemUnlock"));
 assert(!matches("vehicle-item-unlock","PitStop"));
-const canAuto = new Function("item","autoUpdates","FindPublisher","InMenu",read("Main.as")
+const canAuto = new Function("owner","item","autoUpdates","FindPublisher","InMenu",read("Main.as")
     .split("bool CanAutoUpdate")[1].split("{")[1].split("}")[0]
     .replace("auto publisher","const publisher").replace("!is null","!== null"));
 const eligible = (author, newer=true, menu=true, enabled=true, id="VehicleItemUnlock") =>
-    canAuto({author,id,Newer:()=>newer},enabled,
+    canAuto("ydooWoody",{author,id,repo:id,Newer:()=>newer},enabled,
         name=>publishers.has(name)?{autoUpdate:publishers.get(name)}:null,()=>menu);
 assert(eligible("BigBang1112"));
-assert(!eligible("unknown") && !eligible("ydooWoody"));
+assert(!eligible("unknown") && eligible("ydooWoody"));
+publishers.set("manual",false);
+assert(!eligible("manual"));
+publishers.delete("manual");
+assert(eligible("ydooWoody",true,true,true,"slopMarket"));
+assert(!eligible("ydooWoody",true,false,true,"slopMarket"));
 assert(!eligible("BigBang1112",false) && !eligible("BigBang1112",true,false));
 assert(!eligible("BigBang1112",true,true,false));
 assert(!eligible("BigBang1112",true,true,true,"slopMarket"));
+
+// Run the queue logic with simulated installs and a worker handoff.
+const queue = new Function("catalog","Install","StartUpdate","CanAutoUpdate",
+  "const autoUpdates=true, InMenu=()=>true, UI={ShowNotification(){}}, windowName='', warn=()=>{}, getExceptionInfo=()=>'failed';"+
+  read("Main.as").split("bool RunPendingUpdates() {")[1].split("\n}")[0]
+    .replaceAll("uint ","let ").replace("auto item","const item")
+    .replaceAll(".Length",".length").replace("UI::","UI."));
+for(const fail of [false,true]){
+  const calls=[];
+  const items=["first","second","slopMarket"].map(id=>({id,pendingAuto:true,problem:"",Inspect(){}}));
+  const handoff=queue(items,item=>{ calls.push(item.id); if(fail)throw Error(); },
+    (item,automatic)=>{ assert(automatic); calls.push(item.id); },()=>true);
+  assert.equal(handoff,!fail);
+  assert.deepEqual(calls,fail?["first","second"]:["first","second","slopMarket"]);
+}
 
 function validate(rows,game){
 

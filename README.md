@@ -21,7 +21,7 @@ Browse, install and update Openplanet plugins from trusted authors in TrackMania
 
 Click a plugin name or its document icon in either list. **Overview** shows the description and features for your game. In **Changelog**, select a release to read its notes. Use **Refresh** to fetch the page again. Offline, slopMarket uses cached information and bundled overviews.
 
-**Check now** refreshes GitHub data. **Check daily** enables automatic checks and notifications. New installs always require a click. With **Auto-update eligible plugins in menus** enabled (the default), a successful online check also updates installed plugins marked **(auto)**. BigBang1112 currently has this flag. Other updates, including slopMarket itself, remain manual. Updates wait while a playground or editor is open. **Update all** covers every author, even when filtering.
+**Check now** refreshes GitHub data. **Check daily** enables automatic checks and notifications. New installs always require a click. With **Auto-update eligible plugins in menus** enabled (the default), a successful online check also updates installed plugins marked **(auto)**. Both ydooWoody and BigBang1112 have this flag. slopMarket updates itself last through its bundled updater if the other checks and updates succeeded. Updates wait while a playground or editor is open. **Update all** covers every author, even when filtering.
 
 | Plugin | TM2 | Turbo |
 | --- | --- | --- |

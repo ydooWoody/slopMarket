@@ -15,19 +15,16 @@ uint CountUpdates() {
     return n;
 }
 
-bool InMenu() {
-    auto app = cast<CGameManiaPlanet>(GetApp());
-    return app !is null && app.CurrentPlayground is null && app.Editor is null;
-}
-
 bool CanAutoUpdate(Package@ item) {
     auto publisher = FindPublisher(item.author);
     return autoUpdates && publisher !is null && publisher.autoUpdate
-        && item.id != "slopMarket" && item.Newer() && InMenu();
+        && (item.id != "slopMarket" || (item.author == owner && item.repo == "slopMarket"))
+        && item.Newer() && InMenu();
 }
 
-void RunPendingUpdates() {
-    if (!autoUpdates || !InMenu()) return;
+// True transfers the busy flag to FinishUpdate until the worker exits.
+bool RunPendingUpdates() {
+    if (!autoUpdates || !InMenu()) return false;
     uint updated = 0, failed = 0;
     for (uint i = 0; i < catalog.Length; i++) {
         auto item = catalog[i];
@@ -37,6 +34,12 @@ void RunPendingUpdates() {
         try {
             item.Inspect();
             if (!CanAutoUpdate(item)) continue;
+            if (item.id == "slopMarket") {
+                for (uint j = 0; j < i; j++)
+                    if (catalog[j].problem != "") throw("Resolve other plugin errors before updating slopMarket.");
+                StartUpdate(item, true);
+                return true;
+            }
             Install(item, true);
             updated++;
         } catch {
@@ -50,6 +53,7 @@ void RunPendingUpdates() {
         activity = "Auto-updated " + updated + (failed > 0 ? ". Failed " + failed + ". See slopMarket." : " plugin(s).");
         UI::ShowNotification(windowName, activity, 7500);
     }
+    return false;
 }
 
 void Main() {
@@ -68,8 +72,7 @@ void Main() {
         }
         else if (!busy && autoUpdates) {
             busy = true;
-            RunPendingUpdates();
-            busy = false;
+            if (!RunPendingUpdates()) busy = false;
         }
         sleep(15000);
     }
@@ -97,7 +100,7 @@ void Refresh() {
     }
     activity = failures > 0 ? "Some checks failed. Try again later." : "Release list refreshed.";
     if (!online) activity = "Using saved catalog. " + activity;
-    RunPendingUpdates();
+    if (RunPendingUpdates()) return;
     busy = false;
     uint n = CountUpdates();
     if (n > 0 && !visible) UI::ShowNotification(windowName, "" + n + " update(s) available. Open slopMarket from the top bar.", 9000);

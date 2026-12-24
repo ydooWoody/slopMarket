@@ -7,7 +7,10 @@ string MarketStorage(const string &in name) {
     return IO::FromDataFolder("PluginStorage/slopMarket/" + name);
 }
 
-bool CanAutoUpdate(Package@ item) { return false; }
+bool CanAutoUpdate(Package@ item) {
+    return item.id == "slopMarket" && item.repo == "slopMarket" && item.author == owner
+        && item.Newer() && InMenu();
+}
 
 void Report(const string &in file, const string &in text) {
     IO::File output(MarketStorage(file), IO::FileMode::Write);
@@ -27,9 +30,11 @@ void Main() {
         }
         IO::Delete(request);
         Report("update.started", item.latest);
+        bool unattended = item.latest.StartsWith("auto:");
+        if (unattended) item.latest = item.latest.SubStr(5);
         item.Inspect();
         if (!item.Newer()) throw("No eligible market upgrade");
-        Install(item);
+        Install(item, unattended);
         message = "slopMarket updated to " + item.latest + ".";
     } catch {
         message = "slopMarket update failed: " + getExceptionInfo();

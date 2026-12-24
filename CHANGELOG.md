@@ -2,7 +2,7 @@
 
 - Install Vehicle Item Unlock by BigBang1112 in TrackMania².
 - Filter by author and open the original repository from the plugin page.
-- Installed BigBang1112 plugins can update automatically in menus after a successful check. Disable this in the market window. New installs still require a click.
+- Installed plugins from ydooWoody and BigBang1112, including slopMarket itself, can update automatically in menus after a successful check. Disable this in the market window. New installs still require a click.
 - Existing clients keep their original catalog. Use Check now and Update from 1.3.0 to upgrade.
 
 # slopMarket 1.3.0

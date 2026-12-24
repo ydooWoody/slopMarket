@@ -1,3 +1,8 @@
+bool InMenu() {
+    auto app = cast<CGameManiaPlanet>(GetApp());
+    return app !is null && app.CurrentPlayground is null && app.Editor is null;
+}
+
 string FileDigest(const string &in path, uint expected = 0) {
     IO::File f(path, IO::FileMode::Read);
     uint size = f.Size();

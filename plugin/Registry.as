@@ -32,7 +32,7 @@ class Publisher {
 
 // Only a market release can grant publisher or automatic update privileges.
 Publisher@[] publishers = {
-    Publisher("ydooWoody", false),
+    Publisher("ydooWoody", true),
     Publisher("BigBang1112", true)
 };
 
