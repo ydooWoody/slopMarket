@@ -92,9 +92,7 @@ void ReadCatalog(Json::Value@ root) {
             }
         }
         item.Inspect();
-        if (IO::FileExists(item.Cache())) {
-            try { item.ReadRelease(Json::FromFile(item.Cache())); } catch { item.latest = ""; }
-        }
+        item.Restore();
         next.InsertLast(item);
     }
     if (next.Length == 0) throw("No compatible plugins");
@@ -104,11 +102,24 @@ void ReadCatalog(Json::Value@ root) {
     market.label = market.title;
     market.summary = "Browse, install and update plugins, including slopMarket itself.";
     market.Inspect();
-    if (IO::FileExists(market.Cache())) {
-        try { market.ReadRelease(Json::FromFile(market.Cache())); } catch { market.latest = ""; }
-    }
+    market.Restore();
+    // Keep updates waiting for the menu only for the same verified release.
+    for (uint i = 0; i < next.Length; i++) RestoreQueue(next[i]);
+    RestoreQueue(market);
     next.InsertLast(market);
     catalog = next;
+}
+
+void RestoreQueue(Package@ fresh) {
+    for (uint j = 0; j < catalog.Length; j++) {
+        auto previous = catalog[j];
+        if (fresh.id != previous.id || fresh.Source() != previous.Source()
+            || fresh.latest != previous.latest || fresh.digest != previous.digest
+            || fresh.tag != previous.tag) continue;
+        fresh.pendingAuto = previous.pendingAuto;
+        fresh.problem = previous.problem;
+        break;
+    }
 }
 
 string CatalogCache() { return IO::FromStorageFolder("catalog-v2.cache"); }

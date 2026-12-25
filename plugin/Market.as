@@ -60,11 +60,13 @@ void Action(Package@ item) {
         UI::TextDisabled(item.blocked);
         if (UI::IsItemHovered()) UI::SetTooltip(item.conflictID != "" ? "Move " + item.conflictID + " out of Plugins before installing " + item.title + "." : "A local copy is protected. Only active releases with matching filenames can be updated.");
     } else if (busy) UI::TextDisabled("Working...");
+    else if (Limited()) UI::TextDisabled(item.latest == "" ? "Pending" : "Saved");
     else if (item.CanInstall()) {
         UI::PushStyleColor(UI::Col::Button,vec4(.04,.43,.35,1));
         if (UI::Button(Missing(item) ? "Install" : "Update",vec2(106,26))) BeginInstall(item);
         UI::PopStyleColor();
-    } else if (item.latest == "") UI::TextDisabled("Check now");
+    } else if (item.latest == "") UI::TextDisabled(automatic ? "Pending" : "Check now");
+    else if (item.problem != "" || Due(item, false, Time::Stamp)) UI::TextDisabled("Saved");
     else if (VersionNumber(item.current) > VersionNumber(item.latest)) UI::TextDisabled("Local newer");
     else UI::Text("\\$6d9Up to date");
 }
@@ -114,6 +116,8 @@ void RenderInterface() {
 #else
         UI::TextDisabled("TRACKMANIA 2    /    Trusted authors");
 #endif
+        if (Limited()) UI::TextWrapped("GitHub rate limited. Showing saved versions. Retry after "
+            + Time::FormatString("%H:%M:%S", apiResume) + " local time.");
         if (details !is null) {
             DrawDetails(details);
             UI::End();
@@ -131,9 +135,10 @@ void RenderInterface() {
         TabButton(false,"Installed (" + installed + ")");
         UI::SameLine();
         TabButton(true,"Not installed (" + missing + ")");
-        if (!busy) {
+        if (!busy && !Limited()) {
             UI::SameLine();
-            if (UI::Button(Icons::Refresh + "  Check now",vec2(132,32))) {
+            if (Time::Stamp < nextManual) UI::TextDisabled("Checked recently");
+            else if (UI::Button(Icons::Refresh + "  Check now",vec2(132,32))) {
                 busy = true;
                 startnew(Refresh);
             }

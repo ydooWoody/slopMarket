@@ -16,6 +16,7 @@ class Note {
 }
 
 class InfoPage {
+    int64 nextFetch = 0;
     string overview, warning;
     bool fetching, fetched;
     Note@[] notes;
@@ -101,6 +102,7 @@ void LoadDetails(ref@ context) {
         warn(item.id + " history: " + getExceptionInfo());
     }
     page.fetched = item.tag == requestedTag && page.warning == "";
+    page.nextFetch = Time::Stamp + 300;
     page.fetching = false;
 }
 
@@ -137,7 +139,7 @@ void OpenDetails(Package@ item) {
             try { page.notes.InsertLast(Note(Json::FromFile(item.Cache()))); } catch {}
         }
     }
-    if (!page.fetched) RefreshDetails(item);
+    if (!page.fetched && Time::Stamp >= page.nextFetch && !Limited()) RefreshDetails(item);
 }
 
 void InfoTab(bool logTab, const string &in label) {
@@ -192,7 +194,7 @@ void DrawDetails(Package@ item) {
         OpenBrowserURL(item.Base() + (showLog ? "/releases" : ""));
     UI::SameLine();
     if (page.fetching) UI::TextDisabled("Refreshing...");
-    else if (UI::Button(Icons::Refresh + "  Refresh",vec2(110,30))) RefreshDetails(item);
+    else if (!Limited() && UI::Button(Icons::Refresh + "  Refresh",vec2(110,30))) RefreshDetails(item);
     UI::Separator();
     if (page.warning != "") UI::TextWrapped(page.warning);
     if (item.problem != "") UI::TextWrapped(item.problem);

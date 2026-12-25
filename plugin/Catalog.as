@@ -30,6 +30,7 @@ class Package {
     string latest, tag, url, digest, problem;
     uint bytes;
     bool selected, pendingAuto;
+    int64 checkedAt = 0;
 
     Package(const string &in slug, const string &in label, const string &in filename) {
         repo = slug;
@@ -46,6 +47,13 @@ class Package {
     string Backup() { return MarketStorage(id + ".previous"); }
     string Stage() { return MarketStorage(id + ".download"); }
     string Cache() { return MarketStorage(CacheKey() + ".json"); }
+    void Restore() {
+        if (!IO::FileExists(Cache())) return;
+        try {
+            ReadRelease(Json::FromFile(Cache()));
+            checkedAt = IO::FileModifiedTime(Cache());
+        } catch { checkedAt = 0; }
+    }
     bool Newer() { return blocked == "" && current != "" && VersionNumber(latest) > VersionNumber(current); }
     bool CanInstall() { return blocked == "" && latest != "" && (current == "" || Newer()); }
 
@@ -84,7 +92,6 @@ class Package {
     }
 
     void ReadRelease(Json::Value@ release) {
-        latest = "";
         if (release is null || release.GetType() != Json::Type::Object
             || bool(release["draft"]) || bool(release["prerelease"])) throw("No stable release");
         string t = release["tag_name"];
@@ -119,32 +126,95 @@ class Package {
     }
 }
 
+// Shared by release checks, history and the temporary updater in this profile.
+int64 apiResume = 0;
+bool apiOffline = false;
+bool Limited() { return apiResume > Time::Stamp; }
+
+void ReadLimit() {
+    string path = MarketStorage("github.retry");
+    if (!IO::FileExists(path)) return;
+    try {
+        IO::File input(path, IO::FileMode::Read);
+        int64 saved = 0;
+        if (Text::TryParseInt64(input.ReadToEnd().Trim(), saved) && saved > apiResume)
+            apiResume = saved;
+    } catch { warn("Could not read GitHub retry time."); }
+}
+
+int64 ResumeTime(int code, const string &in remaining, int64 reset, int64 retry,
+                 const string &in message, int64 now) {
+    bool exhausted = remaining == "0";
+    bool throttled = code == 429 || (code == 403 && (retry > 0 ||
+        message.Contains("rate limit") || message.Contains("abuse detection")));
+    if (!exhausted && !throttled) return 0;
+    int64 until = exhausted && reset > now ? reset : 0;
+    if (retry > 0 && now + retry > until) until = now + retry;
+    return until > now ? until + 5 : now + 900;
+}
+
+void ObserveQuota(Net::HttpRequest@ req) {
+    int code = req.ResponseCode();
+    string remaining = req.ResponseHeader("X-RateLimit-Remaining").Trim();
+    if (remaining != "0" && code != 403 && code != 429) return;
+    int64 reset = 0, retry = 0;
+    Text::TryParseInt64(req.ResponseHeader("X-RateLimit-Reset").Trim(), reset);
+    Text::TryParseInt64(req.ResponseHeader("Retry-After").Trim(), retry);
+    string message = code == 403 ? req.String().ToLower() : "";
+    int64 resume = ResumeTime(code, remaining, reset, retry, message, Time::Stamp);
+    if (resume <= apiResume) return;
+    apiResume = resume;
+    try {
+        IO::File output(MarketStorage("github.retry"), IO::FileMode::Write);
+        output.WriteLine("" + resume);
+    } catch { warn("Could not save GitHub retry time."); }
+}
+
 Net::HttpRequest@ Fetch(const string &in url) {
+    bool api = url.StartsWith("https://api.github.com/");
+    if (api && Limited()) throw("GitHub rate limited");
     auto req = Net::HttpGet(url);
-    if (req is null) throw("Could not connect");
+    if (req is null) {
+        if (api) apiOffline = true;
+        throw("Could not connect");
+    }
     uint started = Time::Now;
     while (!req.Finished()) {
         if (Time::Now - started > 30000) {
 #if !TURBO
             req.Cancel();
 #endif
+            if (api) apiOffline = true;
             throw("GitHub timed out");
         }
         yield();
     }
-    if (req.ResponseCode() != 200) throw("GitHub HTTP " + req.ResponseCode());
+    if (api && req.ResponseCode() <= 0) apiOffline = true;
+    if (api) ObserveQuota(req);
+    if (req.ResponseCode() != 200) {
+        if (api && Limited()) throw("GitHub rate limited");
+        throw("GitHub HTTP " + req.ResponseCode());
+    }
     return req;
 }
 
-void Check(Package@ item) {
-    item.problem = "";
-    item.latest = "";
+Json::Value@ Latest(Package@ item) {
     auto req = Fetch("https://api.github.com/repos/" + item.Source() + "/releases/latest");
-    auto release = req.Json();
+    return req.Json();
+}
+
+void SaveRelease(Package@ item, Json::Value@ release) {
+    item.problem = "";
     item.ReadRelease(release);
+    item.checkedAt = Time::Stamp;
     try {
         IO::File cache(item.Cache(), IO::FileMode::Write);
         cache.WriteLine(Json::Write(release));
     } catch { warn("Could not cache " + item.id); }
+}
+
+// Installation always requires a live request, even after a successful check.
+void Check(Package@ item) {
+    SaveRelease(item, Latest(item));
 }
 

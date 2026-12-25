@@ -66,6 +66,7 @@ void FinishUpdate() {
         yield();
         if (Meta::GetPluginFromID(updaterID) is null) RemoveUpdateFiles();
     } catch { warn("Updater cleanup: " + getExceptionInfo()); }
+    ReadLimit();
     busy = false;
     trace(activity);
     UI::ShowNotification(windowName, activity, 8000);

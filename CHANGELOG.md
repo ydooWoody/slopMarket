@@ -1,3 +1,10 @@
+# slopMarket 1.4.1
+
+- With Check daily enabled, new plugins now show their status automatically after a catalog refresh or slopMarket update.
+- Check now reuses release data from the last five minutes. Plugins from the same repository share a lookup during each check.
+- When GitHub limits requests, slopMarket shows saved versions and a local retry time. Other access errors remain visible on the affected plugin.
+- Installs and updates still verify the live release and the package's SHA-256 digest.
+
 # slopMarket 1.4.0
 
 - Install Vehicle Item Unlock by BigBang1112 in TrackMania².

@@ -55,7 +55,7 @@ assert(!eligible("BigBang1112",true,true,true,"slopMarket"));
 
 // Run the queue logic with simulated installs and a worker handoff.
 const queue = new Function("catalog","Install","StartUpdate","CanAutoUpdate",
-  "const autoUpdates=true, InMenu=()=>true, UI={ShowNotification(){}}, windowName='', warn=()=>{}, getExceptionInfo=()=>'failed';"+
+  "const autoUpdates=true, InMenu=()=>true, Limited=()=>false, UI={ShowNotification(){}}, windowName='', warn=()=>{}, getExceptionInfo=()=>'failed';"+
   read("Main.as").split("bool RunPendingUpdates() {")[1].split("\n}")[0]
     .replaceAll("uint ","let ").replace("auto item","const item")
     .replaceAll(".Length",".length").replace("UI::","UI."));

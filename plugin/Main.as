@@ -29,7 +29,7 @@ bool RunPendingUpdates() {
     for (uint i = 0; i < catalog.Length; i++) {
         auto item = catalog[i];
         if (!item.pendingAuto) continue;
-        if (!InMenu() || !autoUpdates) break;
+        if (!InMenu() || !autoUpdates || Limited()) break;
         item.pendingAuto = false;
         try {
             item.Inspect();
@@ -56,7 +56,35 @@ bool RunPendingUpdates() {
     return false;
 }
 
+[Setting hidden]
+string catalogVersion;
+[Setting hidden]
+string retryCheck = "0";
+string runningVersion;
+int64 nextManual = 0;
+
+bool Due(Package@ item, bool manual, int64 now) {
+    return item.latest == "" || item.checkedAt <= 0 || item.checkedAt > now
+        || now - item.checkedAt >= (manual ? 300 : 86400);
+}
+
+bool ShouldRefresh() {
+    if (!automatic || busy || Limited()) return false;
+    int64 now = Time::Stamp;
+    int64 retry = 0, last = 0;
+    Text::TryParseInt64(retryCheck, retry);
+    if (retry > now && retry <= now + 3600) return false;
+    Text::TryParseInt64(lastCheck, last);
+    if (catalogVersion != runningVersion || last > now || now - last >= 86400) return true;
+    for (uint i = 0; i < catalog.Length; i++)
+        if (Due(catalog[i], false, now)) return true;
+    return false;
+}
+
 void Main() {
+    ReadLimit();
+    auto self = Meta::GetPluginFromID("slopMarket");
+    if (self !is null) runningVersion = self.Version;
     StartCatalog();
     if (UpdaterActive()) {
         busy = true;
@@ -64,13 +92,11 @@ void Main() {
     }
     sleep(3000);
     while (true) {
-        int64 last = 0;
-        Text::TryParseInt64(lastCheck, last);
-        if (automatic && !busy && (last > Time::Stamp || Time::Stamp - last >= 86400)) {
+        if (ShouldRefresh()) {
             busy = true;
-            Refresh();
+            RefreshReleases(false);
         }
-        else if (!busy && autoUpdates) {
+        else if (!busy && !Limited() && autoUpdates) {
             busy = true;
             if (!RunPendingUpdates()) busy = false;
         }
@@ -78,38 +104,82 @@ void Main() {
     }
 }
 
-void Refresh() {
+void Refresh() { RefreshReleases(true); }
+
+// Store failures as well as successes so variants share one request.
+class Lookup {
+    string source, error;
+    Json::Value@ release;
+}
+
+Json::Value@ LookupRelease(Package@ item, Lookup@[] &inout batch) {
+    string key = item.Source().ToLower();
+    for (uint i = 0; i < batch.Length; i++) {
+        if (batch[i].source != key) continue;
+        if (batch[i].error != "") throw(batch[i].error);
+        return batch[i].release;
+    }
+    Lookup result;
+    result.source = key;
+    batch.InsertLast(result);
+    try { @result.release = Latest(item); }
+    catch {
+        result.error = getExceptionInfo();
+        throw(result.error);
+    }
+    return result.release;
+}
+
+void RefreshReleases(bool manual) {
     activity = "Refreshing catalog...";
+    int64 now = Time::Stamp;
     bool online = RefreshCatalog();
-    lastCheck = "" + Time::Stamp;
+    apiOffline = false;
+    if (online) {
+        lastCheck = "" + now;
+        catalogVersion = runningVersion;
+    }
     uint failures = 0;
+    Lookup@[] batch;
     for (uint i = 0; i < catalog.Length; i++) {
         auto item = catalog[i];
+        if (Limited() || apiOffline || !online) break;
+        // Include neighbours checked within five minutes of the daily cutoff.
+        if (!Due(item, manual, now) && (manual || now - item.checkedAt < 86100)) continue;
         item.pendingAuto = false;
         activity = "Checking " + item.title + "...";
         try {
             item.Inspect();
-            Check(item);
-            item.pendingAuto = online && autoUpdates && FindPublisher(item.author).autoUpdate && item.Newer();
+            SaveRelease(item, LookupRelease(item, batch));
+            item.pendingAuto = autoUpdates && FindPublisher(item.author).autoUpdate && item.Newer();
             trace(item.id + " installed=" + item.current + " latest=" + item.latest + " " + item.blocked);
         } catch {
+            if (Limited() || apiOffline) break;
             item.problem = getExceptionInfo();
             warn(item.id + " " + item.problem);
             failures++;
         }
     }
-    activity = failures > 0 ? "Some checks failed. Try again later." : "Release list refreshed.";
-    if (!online) activity = "Using saved catalog. " + activity;
-    if (RunPendingUpdates()) return;
+    trace("Latest release requests: " + batch.Length);
+    nextManual = Time::Stamp + 60;
+    retryCheck = !online || apiOffline || failures > 0 ? "" + (Time::Stamp + 3600) : "0";
+    activity = "Release list refreshed.";
+    if (batch.Length == 0) activity = "Using recently checked releases.";
+    if (failures > 0) activity = "Some checks failed. Showing saved versions where available.";
+    if (!online) activity = "Catalog unavailable. Showing saved versions.";
+    if (apiOffline) activity = "GitHub unavailable. Showing saved versions.";
+    if (Limited()) activity = "";
+    if (online && !apiOffline && !Limited() && RunPendingUpdates()) return;
     busy = false;
     uint n = CountUpdates();
-    if (n > 0 && !visible) UI::ShowNotification(windowName, "" + n + " update(s) available. Open slopMarket from the top bar.", 9000);
+    if (online && !Limited() && n > 0 && !visible) UI::ShowNotification(windowName, "" + n + " update(s) available. Open slopMarket from the top bar.", 9000);
 }
 
 void ApplySelection() {
     uint successes = 0, errors = 0;
     for (uint i = 0; i < catalog.Length; i++) {
         auto item = catalog[i];
+        if (Limited()) break;
         if (!item.selected) continue;
         item.pendingAuto = false;
         item.selected = false;
@@ -136,7 +206,7 @@ void ApplySelection() {
 }
 
 void BeginInstall(Package@ one = null) {
-    if (busy) return;
+    if (busy || Limited()) return;
     for (uint i = 0; i < catalog.Length; i++) {
         auto item = catalog[i];
         item.selected = one is null ? item.Newer() : item is one;

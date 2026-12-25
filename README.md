@@ -15,6 +15,10 @@ Browse, install and update Openplanet plugins from trusted authors in TrackMania
 
 ## Using the market
 
+With daily checks enabled, startup checks for missing or expired releases and refreshes the catalog after a market upgrade. Check now also refreshes the catalog, reusing verified release information from the last five minutes. Each check queries each compatible repository at most once. Installation still rechecks the release live.
+
+If GitHub limits requests, the market shows saved versions and a local retry time. Checks resume automatically when daily checks are enabled. Offline and partial failures back off for an hour. A plain access denial stays visible on the affected plugin.
+
 **Updating slopMarket** — From 1.3.0 onward, choose **Installed → Check now → slopMarket → Update** in each game. **Update all** reloads the market last if the other updates succeeded. Its window may close during reload. Reopen it from the top bar. Versions through 1.2.0 require one final manual replacement using the download above.
 
 **Not installed** lists compatible catalog plugins that are missing. Click **Install** to download and load one. **Installed** shows local and published versions. Use **Update** for one package or **Update all** for all eligible upgrades. Perform these actions between runs because plugins reload immediately.
@@ -56,5 +60,7 @@ Edit SLOPMARKET.md at the root of each plugin's default branch. If unavailable, 
 Run `./Build.ps1 -RefreshPages` with the sibling plugin checkouts available to refresh the bundled overviews. Commit the resulting `plugin/Pages.json` so standalone builds can use it.
 
 ## Build
+
+Run `node TestRefresh.cjs` for deterministic startup, manual refresh and failure tests.
 
 Run Build.ps1 in Windows PowerShell to package the plugin directory. Run TestDigest.ps1 to compare the hash implementation with Windows SHA-256. Release tags use numeric versions such as v1.2.3. StatsButBetter uses its TM2 version as the tag and includes the Turbo version in the title, for example “StatsButBetter for TM2 1.3.0 and Turbo 1.0.0”.

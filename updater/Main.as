@@ -34,6 +34,7 @@ void Main() {
         if (unattended) item.latest = item.latest.SubStr(5);
         item.Inspect();
         if (!item.Newer()) throw("No eligible market upgrade");
+        ReadLimit();
         Install(item, unattended);
         message = "slopMarket updated to " + item.latest + ".";
     } catch {

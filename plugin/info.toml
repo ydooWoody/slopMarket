@@ -1,7 +1,7 @@
 [meta]
 name = "slopMarket"
 author = "ydooWoody"
-version = "1.4.0"
+version = "1.4.1"
 category = "Utilities"
 description = "Browse, install and update plugins from trusted GitHub authors in game."
 
