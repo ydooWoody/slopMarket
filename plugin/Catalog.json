@@ -1,6 +1,7 @@
 {
   "schema": 1,
   "packages": [
+    {"repo":"NewsFlash","title":"NewsFlash","game":"both","summary":"See recent world record thumbnails and times in the Home menu."},
     {"repo":"slopReplay","title":"slopReplay++","game":"both","summary":"Follow ghosts, scrub replays and inspect driving inputs.","conflicts":["tm-ghosts2-0.7.2"]},
     {"repo":"PitStop","title":"PitStop","game":"both","summary":"Search local maps and replays and adjust graphics."},
     {"repo":"StatsButBetter","title":"StatsButBetter","game":"turbo","id":"StatsButBetter-Turbo","summary":"View campaign bests, targets and achievement counters.","conflicts":["StatsButBetter"],"versionAfter":"Turbo "},
