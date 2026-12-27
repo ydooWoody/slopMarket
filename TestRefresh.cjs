@@ -62,9 +62,10 @@ for(const game of ["tm2","turbo"]) {
     const rows = JSON.parse(read("CatalogV2.json")).packages
         .filter(r=>[game,"both"].includes(r.game)).map(r=>row(r.id||r.repo,(r.owner||"ydooWoody")+"/"+r.repo));
     rows.push(row("slopMarket"));
+    assert.deepEqual(rows.filter(r=>r.Source()==="ydooWoody/StatsButBetter").map(r=>r.id),["StatsButBetter"]);
+    const n = rows.length;
     const s = harness(rows);
     s.Main();
-    const n = game==="tm2"?8:6;
     assert.equal(s.calls.length,n);
     assert.equal(s.raw,1);
     s.Refresh();
