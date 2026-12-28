@@ -4,7 +4,7 @@ You just spent three hours hunting a PB. You shouldn't have to time the screensh
 
 That's why [PhotoFinish](https://github.com/ydooWoody/PhotoFinish) keeps your finish time visible in Turbo. **slopMarket** is where we put fixes like that, along with bigger tools for people who still play TrackMania² and Trackmania Turbo.
 
-**Yes, the slop is AI-generated.** [Openplanet's AI policy](https://openplanet.dev/docs/plugin-tos) keeps plugins written mostly by AI out of the official Plugin Manager. So we built a place to share them with anyone who still has a medal to chase.
+**Yes, the slop is AI-generated.** [Openplanet's AI policy](https://openplanet.dev/docs/plugin-tos) keeps plugins written mostly by AI out of the official Plugin Manager. So we built a place to share them.
 
 ## Turn on Developer Mode first
 
