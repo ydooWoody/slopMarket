@@ -104,15 +104,19 @@ assert.equal(publishers.get("XertroV"),false);
 assert(!publishers.has("clankercode") && !publishers.has("xertrov"));
 assert(!eligible("XertroV"));
 const mirror="tm-no-auto-pause";
-const mirrored=registry.packages.find(r=>r.repo===mirror);
-assert.deepEqual(legacy.packages.find(r=>r.repo===mirror),mirrored);
-assert.equal(mirrored.title,"No Auto-Pause");
-assert.equal(mirrored.game,"turbo");
-assert(mirrored.summary.includes("XertroV"));
+// Hold curated entries out of both live catalogs until approved.
+// Keep testing the released mirror rules with the original row as a fixture.
+const mirrored={"repo":"tm-no-auto-pause","title":"No Auto-Pause","game":"turbo","summary":"XertroV's plugin keeps the race running when you Alt-Tab or minimize Turbo. Unofficial slopMarket package with build-specific native patches.","conflicts":["tm-no-auto-pause-0.1.3","tm-no-auto-pause-0.1.2","tm-no-auto-pause-0.1.1","tm-no-auto-pause-0.1.0","tm-no-auto-pause-master","NoAutoPause","tmNoAutoPause"]};
 for(const list of [registry,legacy]){
-  assert.equal(list.packages.filter(r=>r.repo===mirror).length,1);
-  assert(validate(list.packages,"turbo").has(mirror));
+  for(const row of list.packages){
+    assert(!["XertroV","clankercode"].includes(row.owner));
+    assert.notEqual(row.repo.toLowerCase(),mirror);
+    assert.notEqual((row.id || row.repo).toLowerCase(),mirror);
+  }
+  assert(!validate(list.packages,"turbo").has(mirror));
   assert(!validate(list.packages,"tm2").has(mirror));
+  assert(validate([...list.packages,mirrored],"turbo").has(mirror));
+  assert(!validate([...list.packages,mirrored],"tm2").has(mirror));
 }
 const sourceOwner="ydooWoody";
 const credit=new Function("owner","login","repo","id","title","game",
