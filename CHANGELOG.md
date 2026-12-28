@@ -1,12 +1,6 @@
 # slopMarket 1.5.0
 
-- Find XertroV's No Auto-Pause in Turbo to keep the race clock running when you Alt-Tab.
-- Filter by XertroV to see curated plugins. You choose when to install or update them.
-- slopMarket checks the author of the mirrored package and flags conflicting local copies before installation.
-
-No Auto-Pause is an unofficial package of [XertroV's original project](https://github.com/clankercode/tm-no-auto-pause/tree/042763cad6da270b9da0c3e9b932ef5db5f4e319). Read its compatibility notes before installing. The plugin uses build-specific native patches. The market itself supports both TM2 and Turbo.
-
-Older market versions show the GitHub host for mirrors. Update slopMarket before installing for author verification and the manual update policy. Existing update preferences for other publishers are unchanged.
+- Added author checks for mirrored packages. The original mirror listing has since been withdrawn. Use **Check now** to refresh the catalog.
 
 # slopMarket 1.4.1
 
