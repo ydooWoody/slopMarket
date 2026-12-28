@@ -1,6 +1,7 @@
 {
   "schema": 2,
   "packages": [
+    {"repo":"PhotoFinish","title":"PhotoFinish","game":"turbo","summary":"Keep your personal best time visible on the finish screen for screenshots.","conflicts":["SteadyPB"]},
     {"repo":"ReSpray","title":"ReSpray Solo Preview","label":"ReSpray","game":"turbo","summary":"Choose a local skin for each car in Garage Paintwork and race with it in Solo Campaign.","conflicts":["ReSpraySolo"]},
     {"repo":"NewsFlash","title":"NewsFlash","game":"both","summary":"See recent world record thumbnails and times in the Home menu."},
     {"owner":"BigBang1112","repo":"vehicle-item-unlock","id":"VehicleItemUnlock","title":"Vehicle Item Unlock","label":"Vehicle Unlock","game":"tm2","summary":"Use vehicle items across environments in ghosts, replays and maps."},
