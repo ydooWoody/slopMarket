@@ -33,7 +33,8 @@ class Publisher {
 // Only a market release can grant publisher or automatic update privileges.
 Publisher@[] publishers = {
     Publisher("ydooWoody", true),
-    Publisher("BigBang1112", true)
+    Publisher("BigBang1112", true),
+    Publisher("XertroV", false)
 };
 
 Publisher@ FindPublisher(const string &in login) {
@@ -45,6 +46,18 @@ Publisher@ FindPublisher(const string &in login) {
 bool MatchesRepo(const string &in repo, const string &in id) {
     if (id == repo || id.StartsWith(repo + "-")) return true;
     return repo.Replace("-", "").Replace("_", "").ToLower() == id.ToLower();
+}
+
+// Curated mirrors use the original author's verification and update policy.
+// A catalog row cannot grant this association or override an author's identity.
+string PackageAuthor(const string &in login, const string &in repo, const string &in id,
+                     const string &in title, const string &in game) {
+    if (login == owner && repo.ToLower() == "tm-no-auto-pause") {
+        if (repo != "tm-no-auto-pause" || id != repo || title != "No Auto-Pause" || game != "turbo")
+            throw("Invalid No Auto-Pause mirror");
+        return "XertroV";
+    }
+    return login;
 }
 
 void ReadCatalog(Json::Value@ root) {
@@ -65,7 +78,7 @@ void ReadCatalog(Json::Value@ root) {
         if (game == "turbo") continue;
 #endif
         string author = Field(row, "owner", owner);
-        if (FindPublisher(author) is null || row.HasKey("autoUpdate")) throw("Invalid publisher policy");
+        if (FindPublisher(author) is null || row.HasKey("autoUpdate") || row.HasKey("author") || row.HasKey("sourceOwner")) throw("Invalid publisher policy");
         string repo = Field(row, "repo");
         string id = Field(row, "id", repo);
         if (!SafeSlug(repo) || !SafeSlug(id) || !MatchesRepo(repo, id) ||
@@ -73,7 +86,9 @@ void ReadCatalog(Json::Value@ root) {
         ids.InsertLast(id.ToLower());
         string title = Field(row, "title");
         Package item(repo, title, id);
-        item.author = author;
+        item.sourceOwner = author;
+        item.author = PackageAuthor(author, repo, id, title, game);
+        if (FindPublisher(item.author) is null) throw("Unknown plugin author");
         item.label = Field(row, "label", title);
         item.summary = Field(row, "summary");
         if (title == "" || item.summary == "") throw("Missing title or summary");

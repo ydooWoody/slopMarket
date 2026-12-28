@@ -121,7 +121,7 @@ void OpenDetails(Package@ item) {
         page.overview = Summary(item);
         try {
             auto pages = Json::FromFile("Pages.json");
-            string key = item.author == owner ? item.repo : item.Source();
+            string key = item.sourceOwner == owner ? item.repo : item.Source();
             if (pages.HasKey(key)) page.overview = ForGame(string(pages[key]));
         } catch { warn("No bundled page for " + item.id); }
         string path = IO::FromStorageFolder(item.CacheKey() + ".md");
