@@ -91,8 +91,15 @@ function validate(rows,game){
 for(const game of ["tm2","turbo"]){
   const ids=validate(registry.packages,game);
   assert.equal(ids.has("vehicleitemunlock"),game==="tm2");
+  assert.equal(ids.has("reminiscence"),game==="tm2");
   console.log(game,Array.from(ids).join(", "));
 }
+const rem=registry.packages.filter(r=>r.repo.toLowerCase()==="reminiscence");
+assert.equal(rem.length,1);
+assert.deepEqual([rem[0].owner,rem[0].repo,rem[0].id,rem[0].title,rem[0].game],
+  ["BigBang1112","reminiscence","Reminiscence","Reminiscence","tm2"]);
+assert(!legacy.packages.some(r=>r.repo.toLowerCase()==="reminiscence"));
+assert.throws(()=>validate([...registry.packages,rem[0]],"tm2"));
 const vehicle=registry.packages.find(r=>r.id==="VehicleItemUnlock");
 assert.equal(vehicle.owner,"BigBang1112");
 assert.equal(vehicle.title,"Vehicle Item Unlock");

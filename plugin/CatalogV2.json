@@ -4,6 +4,7 @@
     {"repo":"PhotoFinish","title":"PhotoFinish","game":"turbo","summary":"Keep your personal best time visible on the finish screen for screenshots.","conflicts":["SteadyPB"]},
     {"repo":"ReSpray","title":"ReSpray Solo Preview","label":"ReSpray","game":"turbo","summary":"Choose a local skin for each car in Garage Paintwork and race with it in Solo Campaign.","conflicts":["ReSpraySolo"]},
     {"repo":"NewsFlash","title":"NewsFlash","game":"both","summary":"See recent world record thumbnails and times in the Home menu."},
+    {"owner":"BigBang1112","repo":"reminiscence","id":"Reminiscence","title":"Reminiscence","game":"tm2","summary":"Bring back the ManiaPlanet 3 main and solo menus. On 64-bit, get Stadium and Storm station videos, replay backgrounds in all five official title packs and solo skill points."},
     {"owner":"BigBang1112","repo":"vehicle-item-unlock","id":"VehicleItemUnlock","title":"Vehicle Item Unlock","label":"Vehicle Unlock","game":"tm2","summary":"Use vehicle items across environments in ghosts, replays and maps."},
     {"repo":"slopReplay","title":"slopReplay++","game":"both","summary":"Follow ghosts, scrub replays and inspect driving inputs.","conflicts":["tm-ghosts2-0.7.2"]},
     {"repo":"PitStop","title":"PitStop","game":"both","summary":"Search local maps and replays and adjust graphics."},
