@@ -1,6 +1,10 @@
-# slopMarket 1.5.0
+# slopMarket 1.5.1
 
-- Added author checks for mirrored packages. The original mirror listing has since been withdrawn. Use **Check now** to refresh the catalog.
+- Find XertroV's No Auto-Pause in Trackmania Turbo to keep the race clock running when you switch windows.
+- Choose XertroV in the Author filter. You decide when to install or update these plugins.
+- slopMarket checks the plugin author and warns if you already have another copy of No Auto-Pause.
+
+No Auto-Pause is an unofficial package of [XertroV's original plugin](https://github.com/clankercode/tm-no-auto-pause/tree/042763cad6da270b9da0c3e9b932ef5db5f4e319). It uses build-specific native patches. Read the compatibility notes before installing.
 
 # slopMarket 1.4.1
 

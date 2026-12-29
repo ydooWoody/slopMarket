@@ -24,6 +24,7 @@ int64 VersionNumber(string v) {
 class Package {
     InfoPage page;
     string author = owner;
+    string sourceOwner = owner;
     string repo, id, title, label, summary, path, current, blocked;
     string[] conflicts;
     string conflictID, versionAfter, legacyTag, legacyVersion;
@@ -40,9 +41,9 @@ class Package {
         path = IO::FromDataFolder("Plugins/" + id + ".op");
     }
 
-    string Source() { return author + "/" + repo; }
+    string Source() { return sourceOwner + "/" + repo; }
     string Base() { return "https://github.com/" + Source(); }
-    string CacheKey() { return author == owner ? id : author + "." + repo + "." + id; }
+    string CacheKey() { return sourceOwner == owner ? id : sourceOwner + "." + repo + "." + id; }
     // The temporary updater and the market use the same profile and backup.
     string Backup() { return MarketStorage(id + ".previous"); }
     string Stage() { return MarketStorage(id + ".download"); }

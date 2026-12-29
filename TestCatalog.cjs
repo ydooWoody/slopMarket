@@ -108,7 +108,7 @@ for(const row of [{owner:"unknown"},{autoUpdate:true},{repo:"slopMarket"},{id:".
 assert.throws(()=>validate([vehicle,{...vehicle,owner:"ydooWoody",id:"vehicleitemunlock"}],"tm2"));
 
 // Only supported publishers and packages should be available on a fresh install.
-assert.deepEqual([...publishers.keys()].sort(),["BigBang1112","ydooWoody"]);
+assert.deepEqual([...publishers.keys()].sort(),["BigBang1112","XertroV","ydooWoody"]);
 for(const list of [registry,legacy]){
   const stats=list.packages.filter(r=>r.repo==="StatsButBetter");
   assert.equal(stats.length,1);
@@ -117,29 +117,57 @@ for(const list of [registry,legacy]){
   assert(!stats[0].versionAfter);
   assert(stats[0].conflicts.includes("StatsButBetter-Turbo"));
   for(const r of list.packages){
-    assert(!/^(tm-no-auto-pause|woodyupdater)$/i.test(r.repo));
-    assert(!/^(tm-no-auto-pause|woodyupdater)$/i.test(r.id??r.repo));
+    assert(!/^woodyupdater$/i.test(r.repo));
+    assert(!/^woodyupdater$/i.test(r.id??r.repo));
   }
 }
-assert(!("tm-no-auto-pause" in pages));
+assert(pages["tm-no-auto-pause"].includes("XertroV"));
 assert.equal(pages.slopMarket,fs.readFileSync(__dirname+"/SLOPMARKET.md","utf8").replaceAll("\r","").trim());
 for(const bad of [{owner:"unapproved"},{autoUpdate:true},{author:"unapproved"},{sourceOwner:"unapproved"}])
   assert.throws(()=>validate([{...vehicle,...bad}],"tm2"));
+assert.equal(publishers.get("XertroV"),false);
+assert(!publishers.has("clankercode") && !publishers.has("xertrov"));
+assert(!eligible("XertroV"));
+const mirror="tm-no-auto-pause";
+const mirrored=registry.packages.find(r=>r.repo===mirror);
+assert.deepEqual(legacy.packages.find(r=>r.repo===mirror),mirrored);
+assert.equal(mirrored.title,"No Auto-Pause");
+assert.equal(mirrored.game,"turbo");
+assert(mirrored.summary.includes("XertroV"));
+for(const list of [registry,legacy]){
+  assert.equal(list.packages.filter(r=>r.repo===mirror).length,1);
+  assert(validate(list.packages,"turbo").has(mirror));
+  assert(!validate(list.packages,"tm2").has(mirror));
+}
+const sourceOwner="ydooWoody";
+const credit=new Function("owner","login","repo","id","title","game",
+  read("Registry.as").split("string PackageAuthor(")[1].split("{").slice(1).join("{")
+    .replaceAll("\r","").split("\n}\n")[0].replace(".ToLower()",".toLowerCase()"));
+const args=[sourceOwner,sourceOwner,mirror,mirror,mirrored.title,"turbo"];
+assert.equal(credit(...args),"XertroV");
+assert.equal(credit(sourceOwner,"XertroV","Listed","Listed","Listed","tm2"),"XertroV");
+assert.equal(credit(sourceOwner,"BigBang1112",vehicle.repo,vehicle.id,vehicle.title,vehicle.game),"BigBang1112");
+assert.equal(credit(sourceOwner,sourceOwner,"PhotoFinish","PhotoFinish","PhotoFinish","turbo"),sourceOwner);
+for(const [idx,v] of [[2,mirror.toUpperCase()],[3,mirror+"-alt"],[4,"Wrong title"],[5,"both"],[5,"tm2"]]){
+  const bad=[...args]; bad[idx]=v;
+  assert.throws(()=>credit(...bad));
+}
+for(const bad of [{owner:"clankercode"},{owner:"xertrov"},{autoUpdate:true},{author:"XertroV"},{sourceOwner:sourceOwner}])
+  assert.throws(()=>validate([{...mirrored,...bad}],"turbo"));
 const catalogCode=read("Catalog.as");
-assert(catalogCode.includes('return author + "/" + repo;'));
+assert(catalogCode.includes('return sourceOwner + "/" + repo;'));
 assert(catalogCode.includes('author != owner && p.Author != author'));
 assert(read("Install.as").includes('item.author != owner && loaded.Author != item.author'));
-assert(read("Registry.as").includes("item.author = author;"));
-assert(read("Registry.as").includes('if (author == owner && repo.ToLower() == "tm-no-auto-pause") continue;'));
+assert(read("Registry.as").includes("item.author = PackageAuthor(author, repo, id, title, game)"));
 const conflict=new Function("conflicts","Meta","IO",
   catalogCode.split("string Conflict() {")[1].split("\n    }")[0]
   .replace("uint i","let i").replace(".Length",".length").replace("string other","const other")
   .replaceAll("::",".").replace("!is null","!== null"));
-for(const alt of registry.packages.find(r=>r.repo==="StatsButBetter").conflicts) {
+for(const alt of [...registry.packages.find(r=>r.repo==="StatsButBetter").conflicts,...mirrored.conflicts]) {
   for(const path of ["Plugins/"+alt+".op","Plugins/"+alt+"/info.toml"]){
     assert.equal(conflict([alt],{GetPluginFromID:()=>null},{FromDataFolder:p=>p,FileExists:p=>p===path}),alt);
   }
   assert.equal(conflict([alt],{GetPluginFromID:id=>id===alt?{}:null},{FromDataFolder:p=>p,FileExists:()=>false}),alt);
 }
 assert.equal(conflict(["StatsButBetter-Turbo"],{GetPluginFromID:()=>null},{FromDataFolder:p=>p,FileExists:()=>false}),"");
-console.log("PASS publisher policy, withdrawn listing, unified StatsButBetter and duplicate guards");
+console.log("PASS publisher policy, approved Turbo mirror, unified StatsButBetter and duplicate guards");
