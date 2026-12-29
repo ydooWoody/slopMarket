@@ -2,6 +2,7 @@
   "schema": 2,
   "packages": [
     {"repo":"tm-no-auto-pause","title":"No Auto-Pause","game":"turbo","summary":"XertroV's plugin keeps the race running when you Alt-Tab or minimize Turbo. Unofficial slopMarket package with build-specific native patches.","conflicts":["tm-no-auto-pause-0.1.3","tm-no-auto-pause-0.1.2","tm-no-auto-pause-0.1.1","tm-no-auto-pause-0.1.0","tm-no-auto-pause-master","NoAutoPause","tmNoAutoPause"]},
+    {"repo":"TurboDeloaded","title":"TurboDeloaded","game":"tm2","summary":"Browse 200 Turbo tracks in MP4 and compare RTM and PC STM times. Experimental solo play. Requires Turbo via Steam or Ubisoft Connect and Openplanet in both games. No dedicated leaderboard.","conflicts":["TurboNativeSolo"]},
     {"repo":"PhotoFinish","title":"PhotoFinish","game":"turbo","summary":"Keep your personal best time visible on the finish screen for screenshots.","conflicts":["SteadyPB"]},
     {"repo":"ReSpray","title":"ReSpray Solo Preview","label":"ReSpray","game":"turbo","summary":"Choose a local skin for each car in Garage Paintwork and race with it in Solo Campaign.","conflicts":["ReSpraySolo"]},
     {"repo":"NewsFlash","title":"NewsFlash","game":"both","summary":"See recent world record thumbnails and times in the Home menu."},

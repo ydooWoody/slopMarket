@@ -122,6 +122,18 @@ for(const list of [registry,legacy]){
   assert.throws(()=>validate([...list.packages,altRow],"tm2"));
 }
 
+for(const list of [registry,legacy]){
+  const entries=list.packages.filter(r=>r.repo.toLowerCase()==="turbodeloaded");
+  assert.equal(entries.length,1);
+  const [entry]=entries;
+  assert.deepEqual([entry.owner??"ydooWoody",entry.repo,entry.id??entry.repo,entry.title,entry.game],
+    ["ydooWoody","TurboDeloaded","TurboDeloaded","TurboDeloaded","tm2"]);
+  assert(entry.conflicts.includes("TurboNativeSolo"));
+  assert(validate(list.packages,"tm2").has("turbodeloaded"));
+  assert(!validate(list.packages,"turbo").has("turbodeloaded"));
+  assert.throws(()=>validate([...list.packages,entry],"tm2"));
+}
+
 // Only supported publishers and packages should be available on a fresh install.
 assert.deepEqual([...publishers.keys()].sort(),["BigBang1112","XertroV","ydooWoody"]);
 for(const list of [registry,legacy]){
@@ -178,7 +190,7 @@ const conflict=new Function("conflicts","Meta","IO",
   catalogCode.split("string Conflict() {")[1].split("\n    }")[0]
   .replace("uint i","let i").replace(".Length",".length").replace("string other","const other")
   .replaceAll("::",".").replace("!is null","!== null"));
-for(const alt of [...registry.packages.find(r=>r.repo==="StatsButBetter").conflicts,...mirrored.conflicts,...altRow.conflicts]) {
+for(const alt of [...registry.packages.find(r=>r.repo==="StatsButBetter").conflicts,...mirrored.conflicts,...altRow.conflicts,...registry.packages.find(r=>r.repo==="TurboDeloaded").conflicts]) {
   for(const path of ["Plugins/"+alt+".op","Plugins/"+alt+"/info.toml"]){
     assert.equal(conflict([alt],{GetPluginFromID:()=>null},{FromDataFolder:p=>p,FileExists:p=>p===path}),alt);
   }

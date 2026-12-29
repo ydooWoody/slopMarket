@@ -63,6 +63,7 @@ for(const game of ["tm2","turbo"]) {
         .filter(r=>[game,"both"].includes(r.game)).map(r=>row(r.id||r.repo,(r.owner||"ydooWoody")+"/"+r.repo));
     rows.push(row("slopMarket"));
     assert.deepEqual(rows.filter(r=>r.Source()==="ydooWoody/StatsButBetter").map(r=>r.id),["StatsButBetter"]);
+    assert.deepEqual(rows.filter(r=>r.Source()==="ydooWoody/TurboDeloaded").map(r=>r.id),game==="tm2"?["TurboDeloaded"]:[]);
     const n = rows.length;
     const s = harness(rows);
     s.Main();
