@@ -107,6 +107,21 @@ for(const row of [{owner:"unknown"},{autoUpdate:true},{repo:"slopMarket"},{id:".
   assert.throws(()=>validate([{...vehicle,...row}],"tm2"));
 assert.throws(()=>validate([vehicle,{...vehicle,owner:"ydooWoody",id:"vehicleitemunlock"}],"tm2"));
 
+const altId="stop-alt-blocking-inputs";
+const altRow=registry.packages.find(r=>r.repo===altId);
+assert.equal(altRow.title,"Patch: Stop ALT blocking inputs");
+assert.equal(altRow.game,"tm2");
+assert.equal(altRow.id??altRow.repo,altId);
+assert(altRow.summary.includes("XertroV") && altRow.summary.includes("Openplanet"));
+assert(altRow.conflicts.includes("patch-stop-alt-blocking-inputs-0.1.0"));
+assert(altRow.conflicts.includes("tm2-stop-alt-blocking-inputs"));
+for(const list of [registry,legacy]){
+  assert.deepEqual(list.packages.filter(r=>r.repo===altId),[altRow]);
+  assert(validate(list.packages,"tm2").has(altId));
+  assert(!validate(list.packages,"turbo").has(altId));
+  assert.throws(()=>validate([...list.packages,altRow],"tm2"));
+}
+
 // Only supported publishers and packages should be available on a fresh install.
 assert.deepEqual([...publishers.keys()].sort(),["BigBang1112","XertroV","ydooWoody"]);
 for(const list of [registry,legacy]){
@@ -163,7 +178,7 @@ const conflict=new Function("conflicts","Meta","IO",
   catalogCode.split("string Conflict() {")[1].split("\n    }")[0]
   .replace("uint i","let i").replace(".Length",".length").replace("string other","const other")
   .replaceAll("::",".").replace("!is null","!== null"));
-for(const alt of [...registry.packages.find(r=>r.repo==="StatsButBetter").conflicts,...mirrored.conflicts]) {
+for(const alt of [...registry.packages.find(r=>r.repo==="StatsButBetter").conflicts,...mirrored.conflicts,...altRow.conflicts]) {
   for(const path of ["Plugins/"+alt+".op","Plugins/"+alt+"/info.toml"]){
     assert.equal(conflict([alt],{GetPluginFromID:()=>null},{FromDataFolder:p=>p,FileExists:p=>p===path}),alt);
   }
