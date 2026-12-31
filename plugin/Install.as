@@ -20,10 +20,19 @@ void Download(Package@ item) {
     if (FileDigest(path, item.bytes) != item.digest) throw("SHA-256 mismatch");
 }
 
-void LoadPackage(Package@ item, const string &in version) {
+void LoadPackage(Package@ item, const string &in version, bool preserveState, bool wasEnabled, bool restoring = false) {
     auto loaded = Meta::LoadPlugin(item.path, Meta::PluginSource::UserFolder, Meta::PluginType::Zip);
-    if (loaded is null || (item.author != owner && loaded.Author != item.author) || loaded.Name != item.title || loaded.Version != version || !loaded.Enabled)
-        throw("Openplanet could not load " + item.title + " " + version);
+    if (loaded is null) throw("Openplanet could not load " + item.title + " " + version);
+    if ((item.author != owner && loaded.Author != item.author) || loaded.ID != item.id || loaded.Name != item.title || loaded.Version != version) {
+        if (loaded.ID != item.id) { Meta::UnloadPlugin(loaded); @loaded = null; yield(); }
+        throw("Openplanet could not identify " + item.title + " " + version);
+    }
+    // A disabled handle is a valid installed package. Never force a fresh or disabled install on.
+    if (preserveState && !wasEnabled && loaded.Enabled) loaded.Enabled = false;
+    // Only restore a previously active trusted backup; never force a fresh disabled package on.
+    if (restoring && wasEnabled && !loaded.Enabled) loaded.Enabled = true;
+    if (preserveState && loaded.Enabled != wasEnabled)
+        throw("Could not preserve enabled state for " + item.title + "; check the Openplanet log");
 }
 
 void Install(Package@ item, bool unattended = false) {
@@ -31,6 +40,7 @@ void Install(Package@ item, bool unattended = false) {
     item.Inspect();
     if (!item.CanInstall() || (unattended && !item.Newer())) throw("Installation changed. Check again.");
     string before = item.current;
+    bool wasEnabled = item.enabled;
     string requested = item.latest;
     // Never use cached metadata alone to authorize replacing a package.
     Check(item);
@@ -38,7 +48,7 @@ void Install(Package@ item, bool unattended = false) {
     activity = "Downloading " + item.title + " " + item.latest;
     Download(item);
     item.Inspect();
-    if (before != item.current || !item.CanInstall()) throw("Installation changed during download");
+    if (before != item.current || wasEnabled != item.enabled || !item.CanInstall()) throw("Installation changed during download");
     bool upgrade = before != "";
     string backup = item.Backup();
     string oldHash;
@@ -49,10 +59,15 @@ void Install(Package@ item, bool unattended = false) {
         IO::Copy(item.path, backup);
         if (FileDigest(backup) != oldHash) throw("Backup verification failed");
         item.Inspect();
-        if (before != item.current || !item.CanInstall()) throw("Installation changed during backup");
+        if (before != item.current || wasEnabled != item.enabled || !item.CanInstall()) throw("Installation changed during backup");
         index.AddTree(Meta::GetPluginFromID(item.id));
     }
     auto dependencies = index.TopologicalSort();
+    array<bool> dependentEnabled;
+    for (uint i = 0; i < dependencies.Length; i++) {
+        auto dep = Meta::GetPluginFromID(dependencies[i].ID);
+        dependentEnabled.InsertLast(dep !is null && dep.Enabled);
+    }
     if (upgrade) {
         if (unattended && !CanAutoUpdate(item)) throw("Automatic update deferred. Try again from the menu.");
         auto previous = Meta::GetPluginFromID(item.id);
@@ -72,7 +87,7 @@ void Install(Package@ item, bool unattended = false) {
         IO::Move(item.Stage(), item.path);
         replaced = true;
         if (FileDigest(item.path, item.bytes) != item.digest) throw("Could not verify installed file");
-        LoadPackage(item, item.latest);
+        LoadPackage(item, item.latest, upgrade, wasEnabled);
     } catch {
         failure = getExceptionInfo();
         auto failed = Meta::GetPluginFromID(item.id);
@@ -85,13 +100,20 @@ void Install(Package@ item, bool unattended = false) {
         if (upgrade && Meta::GetPluginFromID(item.id) is null) {
             if (!IO::FileExists(item.path)) IO::Copy(backup, item.path);
             if (FileDigest(item.path) != oldHash) throw("Check backup in slopMarket storage");
-            LoadPackage(item, before);
+            LoadPackage(item, before, true, wasEnabled, true);
         }
     }
     for (uint i = 0; i < dependencies.Length; i++) {
         auto dep = dependencies[i];
         if (dep.Path.Replace("\\","/").ToLower() == item.path.Replace("\\","/").ToLower()) continue;
-        if (Meta::LoadPlugin(dep.Path, dep.Source, dep.Type) is null) failure = "Reload dependent plugins from Openplanet";
+        auto existing = Meta::GetPluginFromID(dep.ID);
+        if (existing !is null) continue;
+        auto restored = Meta::LoadPlugin(dep.Path, dep.Source, dep.Type);
+        if (restored is null) failure = "Reload dependent plugins from Openplanet";
+        else {
+            if (!dependentEnabled[i] && restored.Enabled) restored.Enabled = false;
+            if (restored.Enabled != dependentEnabled[i]) failure = "Check dependent plugin enabled state in Openplanet";
+        }
     }
     if (failure != "") throw(failure);
 }

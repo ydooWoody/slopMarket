@@ -154,7 +154,7 @@ bool RefreshCatalog() {
         if (body.Length > 131072) throw("Catalog too large");
         ReadCatalog(req.Json());
         SavePageData(CatalogCache(), body);
-        trace("Catalog refreshed with " + catalog.Length + " compatible plugins.");
+        if (verboseLogging) trace("Catalog refreshed with " + catalog.Length + " compatible plugins.");
         return true;
     } catch {
         warn("Using previous catalog. " + getExceptionInfo());

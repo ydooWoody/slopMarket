@@ -86,7 +86,7 @@ void LoadDetails(ref@ context) {
             page.overview = ForGame(content);
         }
         SavePageData(IO::FromStorageFolder(item.CacheKey() + ".md"), content);
-        trace("Overview loaded for " + item.id);
+        if (verboseLogging) trace("Overview loaded for " + item.id);
     } catch {
         page.warning = "Offline overview. ";
         warn(item.id + " overview: " + getExceptionInfo());
@@ -96,7 +96,7 @@ void LoadDetails(ref@ context) {
         auto entries = req.Json();
         page.ReadHistory(entries);
         SavePageData(IO::FromStorageFolder(item.CacheKey() + ".history.json"), Json::Write(entries));
-        trace("Release history loaded for " + item.id + " (" + page.notes.Length + ")");
+        if (verboseLogging) trace("Release history loaded for " + item.id + " (" + page.notes.Length + ")");
     } catch {
         page.warning += "Could not refresh release notes.";
         warn(item.id + " history: " + getExceptionInfo());

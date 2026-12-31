@@ -65,7 +65,8 @@ void Action(Package@ item) {
         UI::PushStyleColor(UI::Col::Button,vec4(.04,.43,.35,1));
         if (UI::Button(Missing(item) ? "Install" : "Update",vec2(106,26))) BeginInstall(item);
         UI::PopStyleColor();
-    } else if (item.latest == "") UI::TextDisabled(automatic ? "Pending" : "Check now");
+    } else if (item.current != "" && !item.enabled) UI::TextDisabled("Disabled");
+    else if (item.latest == "") UI::TextDisabled(automatic ? "Pending" : "Check now");
     else if (item.problem != "" || Due(item, false, Time::Stamp)) UI::TextDisabled("Saved");
     else if (VersionNumber(item.current) > VersionNumber(item.latest)) UI::TextDisabled("Local newer");
     else UI::Text("\\$6d9Up to date");
@@ -97,7 +98,19 @@ void DrawPackages(uint count) {
         UI::TextDisabled(item.author + (FindPublisher(item.author).autoUpdate && autoUpdates ? "  (auto)" : ""));
         UI::TableNextColumn();
         if (browsing) UI::TextWrapped(Summary(item));
-        else UI::Text(item.current == "" ? "-" : item.current);
+        else {
+            UI::Text(item.current == "" ? "-" : item.current);
+            if (item.current != "" && !item.enabled && item.blocked == "") {
+                UI::TextDisabled("Disabled");
+                if (!busy && UI::Button("Enable##plugin")) {
+                    item.Inspect();
+                    auto p = Meta::GetPluginFromID(item.id);
+                    if (item.blocked == "" && p !is null && !p.Enabled) p.Enabled = true;
+                    item.Inspect();
+                    if (!item.enabled) item.problem = "Could not enable; check the Openplanet log.";
+                }
+            }
+        }
         UI::TableNextColumn();
         UI::Text(item.latest == "" ? "-" : item.latest);
         UI::TableNextColumn();
@@ -153,6 +166,7 @@ void RenderInterface() {
         automatic = UI::Checkbox("Check daily",automatic);
         UI::SameLine();
         autoUpdates = UI::Checkbox("Auto-update eligible plugins in menus", autoUpdates);
+        verboseLogging = UI::Checkbox("Verbose logging", verboseLogging);
         if (activity != "") UI::TextWrapped(activity);
         for (uint i = 0; i < catalog.Length; i++)
             if (catalog[i].problem != "") UI::TextWrapped(catalog[i].title + " - " + catalog[i].problem);

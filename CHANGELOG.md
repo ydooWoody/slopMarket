@@ -1,3 +1,10 @@
+## slopMarket 1.5.2
+
+- Fix installs and updates of plugins that Openplanet remembers as disabled. Installed-but-disabled plugins stay visible, and updates preserve their enabled state.
+- Add an explicit Enable action for managed disabled plugins.
+- Keep routine market logging quiet by default. Turn on Verbose logging to troubleshoot; actionable warnings and errors are still reported.
+- Preserve the current catalog's compatibility rules and package digest verification.
+
 # slopMarket 1.5.1
 
 - Find XertroV's No Auto-Pause in Trackmania Turbo to keep the race clock running when you switch windows.

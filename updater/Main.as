@@ -42,6 +42,5 @@ void Main() {
         warn(message);
         UI::ShowNotification("slopMarket", message, 9000);
     }
-    trace(message);
     Report("update.result", message);
 }

@@ -2,6 +2,8 @@
 bool automatic = true;
 [Setting name="Auto-update eligible plugins in menus"]
 bool autoUpdates = true;
+[Setting name="Verbose logging"]
+bool verboseLogging = false;
 [Setting hidden]
 string lastCheck = "0";
 array<Package@> catalog;
@@ -152,7 +154,7 @@ void RefreshReleases(bool manual) {
             item.Inspect();
             SaveRelease(item, LookupRelease(item, batch));
             item.pendingAuto = autoUpdates && FindPublisher(item.author).autoUpdate && item.Newer();
-            trace(item.id + " installed=" + item.current + " latest=" + item.latest + " " + item.blocked);
+            if (verboseLogging) trace(item.id + " installed=" + item.current + " latest=" + item.latest + " " + item.blocked);
         } catch {
             if (Limited() || apiOffline) break;
             item.problem = getExceptionInfo();
@@ -160,7 +162,7 @@ void RefreshReleases(bool manual) {
             failures++;
         }
     }
-    trace("Latest release requests: " + batch.Length);
+    if (verboseLogging) trace("Latest release requests: " + batch.Length);
     nextManual = Time::Stamp + 60;
     retryCheck = !online || apiOffline || failures > 0 ? "" + (Time::Stamp + 3600) : "0";
     activity = "Release list refreshed.";

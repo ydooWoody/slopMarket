@@ -30,7 +30,7 @@ class Package {
     string conflictID, versionAfter, legacyTag, legacyVersion;
     string latest, tag, url, digest, problem;
     uint bytes;
-    bool selected, pendingAuto;
+    bool selected, pendingAuto, enabled;
     int64 checkedAt = 0;
 
     Package(const string &in slug, const string &in label, const string &in filename) {
@@ -72,8 +72,9 @@ class Package {
         conflictID = Conflict();
         blocked = "";
         current = "";
+        enabled = false;
         auto p = Meta::GetPluginFromID(id);
-        if (p !is null) current = p.Version;
+        if (p !is null) { current = p.Version; enabled = p.Enabled; }
         if (IO::FileExists(IO::FromDataFolder("Plugins/" + id + "/info.toml"))
             || (p !is null && p.Type == Meta::PluginType::Folder)) {
             blocked = "Source folder";
@@ -87,7 +88,7 @@ class Package {
         } else if (p.Type != Meta::PluginType::Zip || p.Source != Meta::PluginSource::UserFolder
             || p.SourcePath.Replace("\\","/").ToLower() != path.Replace("\\","/").ToLower()
             || (author != owner && p.Author != author)
-            || !IO::FileExists(path) || !p.Enabled || p.Name != title || VersionNumber(current) < 0) {
+            || !IO::FileExists(path) || p.Name != title || VersionNumber(current) < 0) {
             blocked = "Unmanaged";
         }
     }

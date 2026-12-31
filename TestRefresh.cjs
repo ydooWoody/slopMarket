@@ -41,7 +41,7 @@ function harness(catalog) {
         autoUpdates:true, visible:true, online:true, calls:[], raw:0,
         Meta:{GetPluginFromID:()=>({Version:"1.4.1"})},
         ReadLimit(){}, StartCatalog(){}, UpdaterActive:()=>false, sleep(){},
-        trace(){}, warn(){}, CountUpdates:()=>0, RunPendingUpdates:()=>false,
+        verboseLogging:false, trace(){}, warn(){}, CountUpdates:()=>0, RunPendingUpdates:()=>false,
         FindPublisher:()=>({autoUpdate:true}),
         RefreshCatalog(){s.raw++; return s.online;},
         Latest(item) {

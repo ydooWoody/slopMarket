@@ -68,6 +68,6 @@ void FinishUpdate() {
     } catch { warn("Updater cleanup: " + getExceptionInfo()); }
     ReadLimit();
     busy = false;
-    trace(activity);
+    if (verboseLogging) trace(activity);
     UI::ShowNotification(windowName, activity, 8000);
 }
